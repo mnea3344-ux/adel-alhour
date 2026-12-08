@@ -570,6 +570,12 @@
                 <div><label>المتبقي:</label><input type="text" id="editRemaining" readonly style="background:rgba(255,255,255,0.05); color:#f87171; font-weight:bold;"></div>
             </div>
 
+            <div id="editPayRow" style="display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 10px; align-items: end;">
+                <div><label>دفعة جديدة:</label><input type="number" id="editPayAmount" inputmode="decimal" min="0" step="0.01" placeholder="مبلغ دفعة جديدة"></div>
+                <button type="button" class="btn-main" style="width:auto; padding:0 16px; min-height:48px;" onclick="addPaymentFromEdit()">➕ إضافة دفعة</button>
+            </div>
+            <p id="editPayHint" style="display:none; font-size:12.5px; margin:6px 0 0;"></p>
+
             <label>حالة الدفع:</label>
             <select id="editStatus">
                 <option value="pending">⏳ انتظار</option>
@@ -586,6 +592,36 @@
                     <button class="btn-sms" onclick="sendSMSWarning()">💬 SMS</button>
                 </div>
                 <button class="btn-ghost" style="margin-top:10px;" onclick="closeModal()">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== Payment modal ===== -->
+    <div id="payModal" class="modal">
+        <div class="modal-content">
+            <h3 style="color:var(--gold); margin-top:0; text-align:center;">💰 تسجيل دفعة</h3>
+            <input type="hidden" id="payIdx">
+
+            <label>المشترك:</label>
+            <input type="text" id="payName" readonly style="background:rgba(255,255,255,0.05); font-weight:bold;">
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
+                <div><label>الفاتورة:</label><input type="text" id="payTotal" readonly style="background:rgba(255,255,255,0.05); color:var(--gold); font-weight:bold;"></div>
+                <div><label>المدفوع:</label><input type="text" id="payPaid" readonly style="background:rgba(255,255,255,0.05); color:#4ade80; font-weight:bold;"></div>
+                <div><label>المتبقي:</label><input type="text" id="payRemaining" readonly style="background:rgba(255,255,255,0.05); color:#f87171; font-weight:bold;"></div>
+            </div>
+
+            <label>مبلغ الدفعة (شيكل):</label>
+            <input type="number" id="payAmount" inputmode="decimal" min="0" step="0.01" oninput="payAmountChanged()">
+            <p id="payHint" style="display:none; color:#f87171; font-size:12.5px; margin:6px 0 0;"></p>
+            <p id="payWarn" style="display:none; color:#fbbf24; font-size:12.5px; margin:6px 0 0;"></p>
+
+            <label>تاريخ الدفعة:</label>
+            <input type="date" id="payDate">
+
+            <div style="margin-top: 15px; border-top: 1px solid var(--border); padding-top: 15px;">
+                <button class="btn-main" id="paySaveBtn" onclick="savePayModal()">حفظ الدفعة 💾</button>
+                <button class="btn-ghost" style="margin-top:8px;" onclick="closePayModal()">إلغاء</button>
             </div>
         </div>
     </div>
@@ -1114,50 +1150,114 @@
         renderAll();
     }
 
-    /* ===== Record a (partial) payment ===== */
-    async function recordPayment(idx) {
-        if (!hasPerm('pay')) return Swal.fire('غير مصرح', 'ليست لديك صلاحية تسجيل الدفعات', 'error');
+    /* ===== Record a (partial) payment — in-page modal (no Swal input) ===== */
+    let payCapArmed = false;
+    function applyPayment(idx, amount, dateStr) {
         const history = DB.loadRecords();
         const r = history[idx];
-        if (!r) return;
+        if (!r) return null;
         const remaining = recRemaining(r);
-        if (remaining <= 0) return Swal.fire('مسدّدة ✔️', 'هذه الفاتورة مسدّدة بالكامل', 'info');
-        const res = await Swal.fire({
-            title: '💰 تسجيل دفعة',
-            html: 'المشترك: <b>' + esc(r.name) + '</b><br>الفاتورة: <b>' + num(r.total).toFixed(2) + '</b> شيكل<br>المدفوع: <b>' + num(r.paidAmt).toFixed(2) + '</b> شيكل<br>المتبقي: <b>' + remaining.toFixed(2) + '</b> شيكل',
-            input: 'number',
-            inputLabel: 'مبلغ الدفعة (شيكل)',
-            inputValue: remaining.toFixed(2),
-            inputAttributes: { min: '0', step: '0.01' },
-            showCancelButton: true,
-            confirmButtonText: 'حفظ الدفعة 💾',
-            cancelButtonText: 'إلغاء',
-            inputValidator: v => {
-                if (v === '' || v == null || num(v) <= 0) return 'أدخل مبلغاً أكبر من صفر';
-                return undefined;
-            }
-        });
-        if (!res.isConfirmed) return;
-        let amount = num(res.value);
-        if (amount <= 0) return Swal.fire('تنبيه', 'أدخل مبلغاً أكبر من صفر', 'info');
-        if (amount > remaining) {
-            const c = await Swal.fire({ title: 'تنبيه', text: 'المبلغ المدخل (' + amount.toFixed(2) + ') أكبر من المتبقي (' + remaining.toFixed(2) + '). سيتم تسجيل المتبقي فقط.', icon: 'warning', showCancelButton: true, confirmButtonText: 'متابعة', cancelButtonText: 'إلغاء' });
-            if (!c.isConfirmed) return;
-            amount = remaining;
-        }
+        if (remaining <= 0 || amount <= 0) return null;
+        const applied = Math.min(amount, remaining);
         if (!Array.isArray(r.payments)) r.payments = [];
-        r.payments.push({ amount: amount, date: todayStr() });
-        r.paidAmt = num(r.paidAmt) + amount;
+        r.payments.push({ amount: applied, date: dateStr || todayStr() });
+        r.paidAmt = num(r.paidAmt) + applied;
         syncRecStatus(r);
         DB.saveRecords(history);
+        return { applied: applied, remaining: recRemaining(r), name: r.name };
+    }
+    function paymentSuccessToast(res) {
+        if (res.remaining <= 0) Swal.fire('تم السداد بالكامل ✔️', 'تم تسجيل الدفعة الأخيرة وسداد فاتورة ' + res.name + ' بالكامل 🎉', 'success');
+        else Swal.fire('تم!', 'تم تسجيل دفعة ' + res.applied.toFixed(2) + ' شيكل — المتبقي على الفاتورة: ' + res.remaining.toFixed(2) + ' شيكل', 'success');
+    }
+    function resetPayWarnings() {
+        payCapArmed = false;
+        $('payHint').style.display = 'none';
+        $('payWarn').style.display = 'none';
+        $('paySaveBtn').textContent = 'حفظ الدفعة 💾';
+    }
+    function payAmountChanged() { if (payCapArmed) resetPayWarnings(); }
+    function openPayModal(idx) {
+        const r = DB.loadRecords()[idx];
+        if (!r) return;
+        $('payIdx').value = idx;
+        $('payName').value = r.name || '';
+        $('payTotal').value = num(r.total).toFixed(2);
+        $('payPaid').value = num(r.paidAmt).toFixed(2);
+        $('payRemaining').value = recRemaining(r).toFixed(2);
+        $('payAmount').value = recRemaining(r).toFixed(2);
+        $('payDate').value = todayStr();
+        resetPayWarnings();
+        $('payModal').style.display = 'flex';
+        setTimeout(() => { try { $('payAmount').focus(); $('payAmount').select(); } catch (e) {} }, 60);
+    }
+    function closePayModal() { $('payModal').style.display = 'none'; }
+    function savePayModal() {
+        if (!hasPerm('pay')) return Swal.fire('غير مصرح', 'ليست لديك صلاحية تسجيل الدفعات', 'error');
+        const idx = num($('payIdx').value);
+        const r = DB.loadRecords()[idx];
+        if (!r) return closePayModal();
+        const remaining = recRemaining(r);
+        if (remaining <= 0) { closePayModal(); return Swal.fire('مسدّدة ✔️', 'هذه الفاتورة مسدّدة بالكامل', 'info'); }
+        const raw = ($('payAmount').value || '').trim();
+        const amount = num(raw);
+        const hint = $('payHint');
+        if (!raw || amount <= 0) {
+            hint.textContent = '⚠️ أدخل مبلغاً أكبر من صفر';
+            hint.style.display = 'block';
+            return;
+        }
+        hint.style.display = 'none';
+        if (amount > remaining && !payCapArmed) {
+            payCapArmed = true;
+            const w = $('payWarn');
+            w.textContent = '⚠️ المبلغ أكبر من المتبقي — سيتم تسجيل المتبقي فقط (' + remaining.toFixed(2) + ' شيكل). اضغط «متابعة وحفظ» للتأكيد.';
+            w.style.display = 'block';
+            $('paySaveBtn').textContent = 'متابعة وحفظ';
+            return;
+        }
+        const res = applyPayment(idx, amount, $('payDate').value || todayStr());
+        if (!res) return;
+        closePayModal();
         renderAll();
-        if (recRemaining(r) <= 0) Swal.fire('تم السداد بالكامل ✔️', 'تم تسجيل الدفعة الأخيرة وسداد فاتورة ' + r.name + ' بالكامل 🎉', 'success');
-        else Swal.fire('تم!', 'تم تسجيل دفعة ' + amount.toFixed(2) + ' شيكل — المتبقي على الفاتورة: ' + recRemaining(r).toFixed(2) + ' شيكل', 'success');
+        paymentSuccessToast(res);
+    }
+    function recordPayment(idx) {
+        if (!hasPerm('pay')) return Swal.fire('غير مصرح', 'ليست لديك صلاحية تسجيل الدفعات', 'error');
+        const r = DB.loadRecords()[idx];
+        if (!r) return;
+        if (recRemaining(r) <= 0) return Swal.fire('مسدّدة ✔️', 'هذه الفاتورة مسدّدة بالكامل', 'info');
+        openPayModal(idx);
     }
     function recordPaymentFromEdit() {
         const idx = num($('editIdx').value);
         closeModal();
-        recordPayment(idx);
+        setTimeout(() => recordPayment(idx), 60);
+    }
+    function addPaymentFromEdit() {
+        const hint = $('editPayHint');
+        const showHint = (msg, ok) => { hint.textContent = msg; hint.style.color = ok ? '#4ade80' : '#f87171'; hint.style.display = 'block'; };
+        if (!hasPerm('pay')) return showHint('⚠️ ليست لديك صلاحية تسجيل الدفعات');
+        const idx = num($('editIdx').value);
+        const r = DB.loadRecords()[idx];
+        if (!r) return;
+        const remaining = recRemaining(r);
+        if (remaining <= 0) return showHint('⚠️ هذه الفاتورة مسدّدة بالكامل');
+        const raw = ($('editPayAmount').value || '').trim();
+        const amount = num(raw);
+        if (!raw || amount <= 0) return showHint('⚠️ أدخل مبلغاً أكبر من صفر');
+        const capped = amount > remaining;
+        const res = applyPayment(idx, amount, todayStr());
+        if (!res) return showHint('⚠️ تعذّر تسجيل الدفعة');
+        $('editPayAmount').value = '';
+        const fresh = DB.loadRecords()[idx];
+        $('editPaidAmt').value = num(fresh.paidAmt).toFixed(2);
+        $('editRemaining').value = recRemaining(fresh).toFixed(2);
+        $('editStatus').value = recStatus(fresh);
+        $('editPayBtn').style.display = recRemaining(fresh) > 0 ? '' : 'none';
+        $('editPayRow').style.display = recRemaining(fresh) > 0 ? 'grid' : 'none';
+        renderAll();
+        showHint('✔️ تم تسجيل دفعة ' + res.applied.toFixed(2) + ' شيكل' + (capped ? ' (تم تسجيل المتبقي فقط)' : '') + ' — المتبقي: ' + res.remaining.toFixed(2) + ' شيكل', true);
     }
 
     /* ===== Mark all pending as paid (respects the active month filter) ===== */
@@ -1257,6 +1357,9 @@
         $('editPaidAmt').value = num(r.paidAmt).toFixed(2);
         $('editRemaining').value = recRemaining(r).toFixed(2);
         $('editPayBtn').style.display = hasPerm('pay') && recRemaining(r) > 0 ? '' : 'none';
+        $('editPayRow').style.display = hasPerm('pay') && recRemaining(r) > 0 ? 'grid' : 'none';
+        $('editPayAmount').value = '';
+        $('editPayHint').style.display = 'none';
         $('editSaveBtn').style.display = hasPerm('edit') ? '' : 'none';
         $('editStatementBtn').style.display = hasPerm('statement') ? '' : 'none';
         $('editRemindBtns').style.display = hasPerm('remind') ? '' : 'none';
