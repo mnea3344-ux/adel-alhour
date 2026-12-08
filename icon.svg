@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#141a2e"/>
+      <stop offset="1" stop-color="#05070f"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fde68a"/>
+      <stop offset="0.55" stop-color="#f59e0b"/>
+      <stop offset="1" stop-color="#b45309"/>
+    </linearGradient>
+  </defs>
+  <rect x="14" y="14" width="484" height="484" rx="108" fill="url(#bg)"/>
+  <rect x="14" y="14" width="484" height="484" rx="108" fill="none" stroke="url(#gold)" stroke-width="9"/>
+  <g transform="translate(149,36) scale(0.42)">
+    <path d="M286 52 L148 292 h84 L206 452 L372 196 h-88 L286 52 Z" fill="url(#gold)"/>
+  </g>
+  <text x="256" y="316" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="66" font-weight="800" letter-spacing="8" fill="#fbbf24">MOSAB</text>
+  <rect x="156" y="338" width="200" height="5" rx="2.5" fill="url(#gold)"/>
+  <text x="256" y="404" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="50" font-weight="700" letter-spacing="10" fill="#e5e7eb">KAHROBA</text>
+  <text x="256" y="452" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="600" letter-spacing="4" fill="#9ca3af">ELECTRICITY</text>
+</svg>
