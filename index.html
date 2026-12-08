@@ -2,146 +2,384 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="كهرباء مصعب">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="WhatsApp%20Image%202026-05-11%20at%204.13.56%20PM.jpeg">
     <title>نظام مصعب المتكامل ⚡</title>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <style>
         :root {
             --gold: #ffcf33;
+            --gold-2: #fbbf24;
             --primary: #0f172a;
             --glass: rgba(255, 255, 255, 0.05);
+            --glass-strong: rgba(255, 255, 255, 0.09);
             --border: rgba(255, 255, 255, 0.1);
             --text: #f8fafc;
+            --muted: rgba(248, 250, 252, 0.65);
             --danger: #ef4444;
+            --success: #22c55e;
             --sms-blue: #2563eb;
+            --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+            --radius: 20px;
         }
 
         .light-theme {
-            --primary: #f1f5f9;
-            --glass: rgba(255, 255, 255, 0.9);
-            --border: rgba(0, 0, 0, 0.05);
+            --primary: #eef2f7;
+            --glass: rgba(255, 255, 255, 0.85);
+            --glass-strong: #ffffff;
+            --border: rgba(15, 23, 42, 0.08);
             --text: #1e293b;
+            --muted: rgba(30, 41, 59, 0.6);
             --gold: #d97706;
+            --gold-2: #f59e0b;
+            --shadow: 0 10px 25px rgba(15, 23, 42, 0.10);
         }
 
-        * { box-sizing: border-box; font-family: 'Cairo', sans-serif; transition: 0.3s; }
+        * { box-sizing: border-box; font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
+        html { scroll-behavior: smooth; }
 
         body {
-            margin: 0; background: var(--primary); color: var(--text); min-height: 100vh; padding: 15px;
-            background-image: radial-gradient(circle at top right, rgba(56, 189, 248, 0.05), transparent);
+            margin: 0; background: var(--primary); color: var(--text); min-height: 100vh;
+            padding: 14px; padding-top: max(14px, env(safe-area-inset-top));
+            padding-bottom: max(14px, env(safe-area-inset-bottom));
+            background-image:
+                radial-gradient(600px 300px at top right, rgba(56, 189, 248, 0.08), transparent),
+                radial-gradient(500px 260px at bottom left, rgba(255, 207, 51, 0.05), transparent);
+            background-attachment: fixed;
+            transition: background 0.3s, color 0.3s;
         }
 
         .theme-toggle {
-            position: fixed; top: 15px; left: 15px; z-index: 1000;
-            width: 40px; height: 40px; border-radius: 12px;
-            background: var(--glass); border: 1px solid var(--border);
-            cursor: pointer; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(10px);
+            position: fixed; top: max(14px, env(safe-area-inset-top)); left: 14px; z-index: 1000;
+            width: 44px; height: 44px; border-radius: 14px; font-size: 18px;
+            background: var(--glass); border: 1px solid var(--border); color: var(--text);
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            backdrop-filter: blur(12px); box-shadow: var(--shadow);
         }
+        .theme-toggle:active { transform: scale(0.94); }
 
-        #login-page { height: 80vh; display: flex; align-items: center; justify-content: center; }
-        .login-card { background: var(--glass); padding: 30px; border-radius: 24px; border: 1px solid var(--border); width: 320px; text-align: center; }
+        /* ---------- Login ---------- */
+        #login-page { min-height: 86vh; display: flex; align-items: center; justify-content: center; }
+        .login-card {
+            background: var(--glass); backdrop-filter: blur(18px); padding: 34px 28px; border-radius: 28px;
+            border: 1px solid var(--border); width: min(92vw, 340px); text-align: center; box-shadow: var(--shadow);
+        }
+        .logo-badge {
+            width: 72px; height: 72px; margin: 0 auto 14px; border-radius: 22px;
+            background: linear-gradient(135deg, var(--gold), var(--gold-2));
+            display: flex; align-items: center; justify-content: center; font-size: 34px;
+            box-shadow: 0 12px 24px rgba(251, 191, 36, 0.35);
+        }
+        .login-card h2 { color: var(--gold); margin: 0 0 4px; font-weight: 900; }
+        .login-card p { color: var(--muted); font-size: 13px; margin: 0 0 18px; }
+        .hint { font-size: 11px; color: var(--muted); margin-top: 8px; line-height: 1.7; }
 
-        #admin-panel { display: none; max-width: 1000px; margin: auto; }
+        /* ---------- Panel / header ---------- */
+        #admin-panel { display: none; max-width: 1100px; margin: auto; animation: fadeUp 0.35s ease; }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
-        .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .app-header {
+            position: sticky; top: 10px; z-index: 900;
+            display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+            background: var(--glass); backdrop-filter: blur(16px); border: 1px solid var(--border);
+            border-radius: var(--radius); padding: 12px 16px; margin-bottom: 16px; box-shadow: var(--shadow);
+        }
+        .brand { display: flex; align-items: center; gap: 10px; }
+        .brand .logo-badge { width: 44px; height: 44px; border-radius: 14px; font-size: 21px; margin: 0; box-shadow: none; }
+        .brand h1 { font-size: 17px; margin: 0; color: var(--gold); font-weight: 900; line-height: 1.2; }
+        .brand small { color: var(--muted); font-size: 11px; }
+        .user-chip {
+            display: inline-flex; align-items: center; gap: 6px; background: var(--glass-strong);
+            border: 1px solid var(--border); border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700;
+        }
+        .btn-logout {
+            background: none; border: 1px solid var(--danger); color: var(--danger); min-height: 40px;
+            padding: 6px 14px; border-radius: 12px; cursor: pointer; font-size: 12px; font-weight: 700; font-family: inherit;
+        }
+        .btn-logout:active { transform: scale(0.96); }
 
-        .grid-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 15px; margin-bottom: 25px; }
+        /* ---------- Stats ---------- */
+        .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
+        .stat-card {
+            background: var(--glass); backdrop-filter: blur(14px); border: 1px solid var(--border);
+            border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow);
+            display: flex; align-items: center; gap: 12px;
+        }
+        .stat-icon {
+            width: 46px; height: 46px; flex: 0 0 46px; border-radius: 14px; font-size: 21px;
+            display: flex; align-items: center; justify-content: center;
+            background: linear-gradient(135deg, rgba(255,207,51,0.25), rgba(251,191,36,0.08));
+            border: 1px solid var(--border);
+        }
+        .stat-card .num { font-size: 19px; font-weight: 900; line-height: 1.15; }
+        .stat-card .lbl { font-size: 11px; color: var(--muted); }
 
+        /* ---------- Cards & forms ---------- */
+        .grid-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; margin-bottom: 18px; }
         .card {
             background: var(--glass); backdrop-filter: blur(15px); padding: 18px;
-            border-radius: 20px; border: 1px solid var(--border);
+            border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow); margin-bottom: 18px;
         }
-
-        .card h3 { font-size: 15px; margin: 0 0 12px 0; color: var(--gold); border-bottom: 1px solid var(--border); padding-bottom: 5px; }
+        .grid-container .card { margin-bottom: 0; }
+        .card h3 { font-size: 15px; margin: 0 0 14px 0; color: var(--gold); border-bottom: 1px solid var(--border); padding-bottom: 8px; font-weight: 800; }
 
         input, select {
-            width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--border);
-            background: rgba(0,0,0,0.2); color: var(--text); font-size: 14px; margin-bottom: 8px; outline: none;
+            width: 100%; padding: 10px 12px; min-height: 44px; border-radius: 12px; border: 1px solid var(--border);
+            background: rgba(0,0,0,0.2); color: var(--text); font-size: 14px; margin-bottom: 8px; outline: none; font-family: inherit;
         }
+        .light-theme input, .light-theme select { background: rgba(255,255,255,0.7); }
+        input:focus, select:focus { border-color: var(--gold); }
+        select option { color: #111; }
 
         .btn-main {
-            background: linear-gradient(135deg, var(--gold), #fbbf24);
-            color: #000; border: none; padding: 12px; border-radius: 10px;
-            font-weight: 700; width: 100%; cursor: pointer;
+            background: linear-gradient(135deg, var(--gold), var(--gold-2));
+            color: #000; border: none; padding: 12px; min-height: 46px; border-radius: 12px;
+            font-weight: 800; width: 100%; cursor: pointer; font-family: inherit; font-size: 14px;
+            box-shadow: 0 8px 18px rgba(251, 191, 36, 0.25); transition: transform 0.15s, box-shadow 0.15s;
         }
+        .btn-main:active { transform: scale(0.98); }
+        .btn-warning { background: var(--danger); color: white; border: none; padding: 12px; min-height: 46px; border-radius: 12px; font-weight: 700; width: 100%; cursor: pointer; font-family: inherit; }
+        .btn-sms { background: var(--sms-blue); color: white; border: none; padding: 12px; min-height: 46px; border-radius: 12px; font-weight: 700; width: 100%; cursor: pointer; font-family: inherit; }
+        .btn-ghost {
+            background: none; color: var(--text); border: 1px solid var(--border); padding: 10px; min-height: 44px;
+            border-radius: 12px; font-weight: 700; width: 100%; cursor: pointer; font-family: inherit; font-size: 13px;
+        }
+        .btn-small { width: auto; min-height: 40px; padding: 8px 14px; font-size: 13px; }
+        button:disabled { opacity: 0.45; cursor: not-allowed; }
 
-        .btn-warning { background: var(--danger); color: white; border: none; padding: 12px; border-radius: 10px; font-weight: 700; width: 100%; cursor: pointer; margin-top: 5px; }
-        .btn-sms { background: var(--sms-blue); color: white; border: none; padding: 12px; border-radius: 10px; font-weight: 700; width: 100%; cursor: pointer; margin-top: 5px; }
+        /* ---------- Filters ---------- */
+        .filters-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+        .segmented { display: inline-flex; background: rgba(0,0,0,0.25); border: 1px solid var(--border); border-radius: 999px; padding: 3px; gap: 2px; }
+        .light-theme .segmented { background: rgba(15,23,42,0.06); }
+        .segmented button {
+            border: none; background: none; color: var(--muted); font-family: inherit; font-weight: 700; font-size: 12.5px;
+            min-height: 38px; padding: 6px 14px; border-radius: 999px; cursor: pointer; transition: all 0.2s;
+        }
+        .segmented button.active { background: linear-gradient(135deg, var(--gold), var(--gold-2)); color: #000; box-shadow: 0 4px 10px rgba(251,191,36,0.3); }
+        .filters-bar select { width: auto; flex: 1; min-width: 130px; margin-bottom: 0; }
+        .filters-bar .btn-main { width: auto; flex: 0 0 auto; }
 
-        table { width: 100%; border-collapse: collapse; margin-top: 5px; }
-        th { color: var(--gold); padding: 10px; text-align: center; font-size: 12px; background: rgba(0,0,0,0.1); }
-        td { padding: 10px; text-align: center; border-bottom: 1px solid var(--border); font-size: 13px; cursor: pointer; }
+        /* ---------- Table ---------- */
+        .table-wrap { overflow-x: auto; border-radius: 14px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 5px; min-width: 560px; }
+        th { color: var(--gold); padding: 11px 8px; text-align: center; font-size: 12px; background: rgba(0,0,0,0.15); white-space: nowrap; }
+        td { padding: 10px 8px; text-align: center; border-bottom: 1px solid var(--border); font-size: 13px; }
+        tbody tr { transition: background 0.2s; }
+        tbody tr:active { background: rgba(255, 207, 51, 0.06); }
+        .pay-toggle {
+            border: 1px solid var(--border); border-radius: 999px; min-height: 36px; padding: 5px 12px; cursor: pointer;
+            font-family: inherit; font-size: 12px; font-weight: 800; white-space: nowrap;
+        }
+        .pay-toggle.paid { background: rgba(34,197,94,0.15); color: #4ade80; border-color: rgba(34,197,94,0.4); }
+        .pay-toggle.pending { background: rgba(243,156,18,0.12); color: #fbbf24; border-color: rgba(243,156,18,0.4); }
+        .icon-btn { background: none; border: none; cursor: pointer; font-size: 17px; min-width: 40px; min-height: 40px; border-radius: 10px; }
+        .empty-row td { color: var(--muted); padding: 22px; }
 
+        /* ---------- Modals ---------- */
         .modal {
             display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85);
-            backdrop-filter: blur(10px); z-index: 2000; align-items: center; justify-content: center;
+            backdrop-filter: blur(10px); z-index: 2000; align-items: center; justify-content: center; padding: 10px;
         }
-        .modal-content { background: var(--primary); border: 1px solid var(--gold); padding: 25px; border-radius: 24px; width: 360px; max-height: 95vh; overflow-y: auto; }
-        label { font-size: 12px; display: block; margin-bottom: 4px; opacity: 0.8; }
+        .modal-content {
+            background: var(--primary); border: 1px solid var(--gold); padding: 24px; border-radius: 24px;
+            width: min(94vw, 380px); max-height: 94vh; overflow-y: auto; box-shadow: var(--shadow);
+        }
+        .modal-content.wide { width: min(96vw, 620px); }
+        label { font-size: 12px; display: block; margin-bottom: 4px; color: var(--muted); font-weight: 600; }
+
+        .perm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin: 8px 0; }
+        .perm-item { display: flex; align-items: center; gap: 8px; font-size: 13px; min-height: 36px; cursor: pointer; }
+        .perm-item input[type="checkbox"] { width: 19px; height: 19px; min-height: 0; margin: 0; accent-color: var(--gold-2); }
+
+        .user-row {
+            display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+            border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; background: rgba(0,0,0,0.12);
+        }
+        .user-row .acts { display: flex; gap: 6px; }
+        .user-row .acts button { min-height: 38px; border-radius: 10px; border: 1px solid var(--border); background: none; color: var(--text); cursor: pointer; font-family: inherit; font-size: 12px; padding: 5px 10px; font-weight: 700; }
+
+        .bulk-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px solid var(--border); padding: 9px 2px; }
+        .bulk-row button { width: auto; min-height: 40px; padding: 7px 14px; font-size: 12.5px; }
+
+        .footer-note { text-align: center; color: var(--muted); font-size: 11.5px; line-height: 1.9; margin: 6px 0 20px; }
+
+        /* ---------- Statement / print ---------- */
+        #printArea { display: none; }
+        .stmt-head { text-align: center; margin-bottom: 12px; }
+        .stmt-head h3 { color: var(--gold); margin: 0 0 4px; }
+        .stmt-totals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+        .stmt-totals div { border: 1px solid var(--border); border-radius: 12px; padding: 10px 6px; text-align: center; }
+        .stmt-totals b { display: block; font-size: 16px; color: var(--gold); }
+
+        @media print {
+            body { background: #fff !important; padding: 0; }
+            body > *:not(#printArea) { display: none !important; }
+            #printArea { display: block !important; color: #000; font-family: 'Cairo', sans-serif; }
+            #printArea table { min-width: 0; width: 100%; border-collapse: collapse; }
+            #printArea th, #printArea td { border: 1px solid #999; color: #000; padding: 6px; font-size: 12px; text-align: center; }
+            #printArea h2, #printArea h3 { color: #000; text-align: center; }
+            #printArea .stmt-totals div { border: 1px solid #999; }
+            #printArea .stmt-totals b { color: #000; }
+        }
+
+        @media (max-width: 480px) {
+            .stats-row { grid-template-columns: repeat(2, 1fr); }
+            .stat-card .num { font-size: 16px; }
+            .brand h1 { font-size: 15px; }
+            .modal-content { padding: 18px; }
+        }
     </style>
 </head>
 <body class="dark-theme">
 
-    <button class="theme-toggle" onclick="toggleTheme()" id="themeBtn">🌙</button>
+    <button class="theme-toggle" onclick="toggleTheme()" id="themeBtn" aria-label="تبديل المظهر">🌙</button>
 
+    <!-- ===== Login ===== -->
     <div id="login-page">
         <div class="login-card">
-            <h2 style="color:var(--gold); margin-bottom: 20px;">⚡ نظام مصعب</h2>
-            <input type="text" id="user" placeholder="اسم المستخدم">
-            <input type="password" id="pass" placeholder="كلمة المرور">
+            <div class="logo-badge">⚡</div>
+            <h2>نظام مصعب</h2>
+            <p>نظام إدارة فواتير الكهرباء المتكامل</p>
+            <input type="text" id="user" placeholder="اسم المستخدم" autocomplete="username">
+            <input type="password" id="pass" placeholder="كلمة المرور" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()">
             <button class="btn-main" onclick="login()">دخول</button>
+            <button class="btn-ghost" id="btnFingerprintLogin" style="display:none; margin-top:10px;" onclick="loginWithFingerprint()">🔐 الدخول بالبصمة</button>
+            <div class="hint" id="fpLoginHint" style="display:none;">البصمة تعمل على نفس الجهاز والمتصفح الذي فعّلتها منه، وعبر اتصال آمن (HTTPS) فقط.</div>
         </div>
     </div>
 
+    <!-- ===== Main panel ===== -->
     <div id="admin-panel">
-        <div class="header-top">
-            <h3 style="margin:0; color:var(--gold)">أهلاً مصعب 👋</h3>
-            <button onclick="logout()" style="background:none; border:1px solid var(--danger); color:var(--danger); padding:5px 10px; border-radius:8px; cursor:pointer; font-size:12px;">تسجيل الخروج</button>
+        <header class="app-header">
+            <div class="brand">
+                <div class="logo-badge">⚡</div>
+                <div>
+                    <h1>نظام مصعب المتكامل</h1>
+                    <small>إدارة فواتير الكهرباء والمشتركين</small>
+                </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span class="user-chip" id="currentUserChip">👤 —</span>
+                <button class="btn-logout" onclick="logout()">تسجيل الخروج</button>
+            </div>
+        </header>
+
+        <!-- Stats -->
+        <div class="stats-row">
+            <div class="stat-card"><div class="stat-icon">👥</div><div><div class="num" id="statSubs">0</div><div class="lbl">عدد المشتركين</div></div></div>
+            <div class="stat-card"><div class="stat-icon">💰</div><div><div class="num" id="statPaid">0</div><div class="lbl">إجمالي المحصّل (شيكل)</div></div></div>
+            <div class="stat-card"><div class="stat-icon">⏳</div><div><div class="num" id="statPending">0</div><div class="lbl">إجمالي المستحق (شيكل)</div></div></div>
+            <div class="stat-card"><div class="stat-icon">⚡</div><div><div class="num" id="statMonthKwh">0</div><div class="lbl">استهلاك هذا الشهر (ك.و)</div></div></div>
+            <div class="stat-card"><div class="stat-icon">🔴</div><div><div class="num" id="statUnpaid">0</div><div class="lbl">مشترك لم يدفع</div></div></div>
         </div>
 
         <div class="grid-container">
-            <div class="card">
+            <div class="card" id="priceCard">
                 <h3>⚙️ سعر الكيلو</h3>
+                <label>سعر الكيلو وات (شيكل):</label>
                 <input type="number" id="price" step="0.1" oninput="savePrice(); calculate()" placeholder="مثال: 0.5">
             </div>
-            <div class="card">
-                <h3>👤 إضافة مشترك</h3>
-                <input type="text" id="name" placeholder="الاسم">
+
+            <div class="card" id="addCard">
+                <h3>👤 إضافة قراءة مشترك</h3>
+                <label>اسم المشترك (اختر موجوداً أو اكتب جديداً):</label>
+                <input type="text" id="name" list="subsList" placeholder="الاسم" onchange="onSubscriberPick()" oninput="onSubscriberPick()">
+                <datalist id="subsList"></datalist>
+                <label>رقم الهاتف:</label>
                 <input type="tel" id="phone" placeholder="رقم الهاتف">
+                <label>تاريخ القراءة:</label>
+                <input type="date" id="recDate">
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-                    <input type="number" id="prev" placeholder="السابقة" oninput="calculate()">
-                    <input type="number" id="curr" placeholder="الحالية" oninput="calculate()">
+                    <div><label>السابقة:</label><input type="number" id="prev" placeholder="السابقة" oninput="calculate()"></div>
+                    <div><label>الحالية:</label><input type="number" id="curr" placeholder="الحالية" oninput="calculate()"></div>
                 </div>
                 <div style="text-align: center; margin: 10px 0;">
-                   المبلغ: <span id="total-val" style="color:var(--gold); font-weight:900; font-size:18px;">0.00</span>
+                   المبلغ: <span id="total-val" style="color:var(--gold); font-weight:900; font-size:18px;">0.00</span> شيكل
                 </div>
                 <button class="btn-main" onclick="saveRecord()">حفظ وإرسال الفاتورة ✅</button>
+            </div>
+
+            <div class="card" id="accountCard">
+                <h3>🔐 حسابي</h3>
+                <div id="accountInfo" style="font-size:13px; margin-bottom:10px; color:var(--muted);">—</div>
+                <label>كلمة المرور الحالية:</label>
+                <input type="password" id="myOldPass" placeholder="الحالية" autocomplete="current-password">
+                <label>كلمة المرور الجديدة:</label>
+                <input type="password" id="myNewPass" placeholder="الجديدة" autocomplete="new-password">
+                <button class="btn-ghost" onclick="changeMyPassword()">تغيير كلمة المرور</button>
+                <div id="fpEnableWrap" style="display:none; margin-top:12px;">
+                    <button class="btn-main" onclick="enableFingerprint()">🔐 تفعيل الدخول بالبصمة على هذا الجهاز</button>
+                    <div class="hint">البصمة تعمل فقط على نفس الجهاز والمتصفح، وعبر اتصال آمن (HTTPS) مثل صفحة GitHub Pages.</div>
+                </div>
             </div>
         </div>
 
         <div class="card">
-            <h3>📊 البحث والسجل (اضغط للتعديل)</h3>
-            <input type="text" id="searchInput" placeholder="ابحث باسم المشترك..." onkeyup="filterTable()" style="border: 1.5px solid var(--gold);">
-            <div style="overflow-x: auto;">
+            <h3>📊 البحث والسجل (اضغط على السجل للتعديل)</h3>
+            <input type="text" id="searchInput" placeholder="ابحث باسم المشترك..." onkeyup="applyFilters()" style="border: 1.5px solid var(--gold);">
+            <div class="filters-bar">
+                <div class="segmented" id="statusFilter">
+                    <button type="button" data-f="all" class="active" onclick="setStatusFilter('all')">الكل</button>
+                    <button type="button" data-f="paid" onclick="setStatusFilter('paid')">مدفوع</button>
+                    <button type="button" data-f="pending" onclick="setStatusFilter('pending')">انتظار</button>
+                </div>
+                <select id="monthFilter" onchange="applyFilters()"><option value="all">كل الأشهر</option></select>
+                <button class="btn-main btn-small" id="bulkBtn" onclick="openBulkReminders()">📣 تذكير كل المتأخرين</button>
+            </div>
+            <div class="table-wrap">
                 <table id="recordsTable">
                     <thead>
-                        <tr><th>الاسم</th><th>س / ح</th><th>المبلغ</th><th>الحالة</th><th>حذف</th></tr>
+                        <tr><th>الاسم</th><th>التاريخ</th><th>س / ح</th><th>المبلغ</th><th>الحالة</th><th>حذف</th></tr>
                     </thead>
                     <tbody id="history-body"></tbody>
                 </table>
             </div>
         </div>
+
+        <div class="card" id="backupCard">
+            <h3>💾 النسخ الاحتياطي</h3>
+            <p style="font-size:12.5px; color:var(--muted); margin-top:0;">بياناتك محفوظة في متصفح هذا الجهاز فقط — صدّر نسخة احتياطية بانتظام حتى لا تضيع.</p>
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:8px;">
+                <button class="btn-main" onclick="exportJSON()">⬇️ تصدير نسخة (JSON)</button>
+                <button class="btn-ghost" onclick="exportCSV()">📑 تصدير Excel (CSV)</button>
+                <button class="btn-ghost" onclick="document.getElementById('importFile').click()">⬆️ استيراد نسخة</button>
+            </div>
+            <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importJSON(event)">
+        </div>
+
+        <div class="card" id="usersCard" style="display:none;">
+            <h3>👥 إدارة الموظفين</h3>
+            <label>اسم مستخدم جديد:</label>
+            <input type="text" id="newEmpUser" placeholder="اسم المستخدم">
+            <label>كلمة المرور:</label>
+            <input type="password" id="newEmpPass" placeholder="كلمة المرور" autocomplete="new-password">
+            <label>الصلاحيات:</label>
+            <div class="perm-grid" id="newEmpPerms"></div>
+            <button class="btn-main" onclick="addEmployee()">➕ إضافة موظف</button>
+            <h3 style="margin-top:20px;">المستخدمون الحاليون</h3>
+            <div id="usersList"></div>
+        </div>
+
+        <p class="footer-note">🔒 ملاحظة: تسجيل الدخول هنا قفل محلي للراحة على نفس الجهاز — البيانات كلها محفوظة داخل متصفح هذا الجهاز فقط، وليست حماية سحابية.<br>نظام مصعب المتكامل ⚡</p>
     </div>
 
+    <!-- ===== Edit record modal ===== -->
     <div id="editModal" class="modal">
         <div class="modal-content">
             <h3 style="color:var(--gold); margin-top:0; text-align:center;">إدارة بيانات المشترك</h3>
             <input type="hidden" id="editIdx">
-            
+
             <label>اسم المشترك:</label><input type="text" id="editName">
             <label>رقم الهاتف:</label><input type="tel" id="editPhone">
-            
+            <label>تاريخ القراءة:</label><input type="date" id="editDate">
+
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
                 <div><label>السابقة:</label><input type="number" id="editPrev" oninput="reCalcEdit()"></div>
                 <div><label>الحالية:</label><input type="number" id="editCurr" oninput="reCalcEdit()"></div>
@@ -155,156 +393,818 @@
                 <option value="pending">⏳ انتظار</option>
                 <option value="paid">✅ تم التسديد</option>
             </select>
-            
+
             <div style="margin-top: 15px; border-top: 1px solid var(--border); padding-top: 15px;">
-                <button class="btn-main" onclick="updateRecord()">حفظ التعديلات</button>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px;">
+                <button class="btn-main" id="editSaveBtn" onclick="updateRecord()">حفظ التعديلات</button>
+                <button class="btn-ghost" id="editStatementBtn" style="margin-top:8px;" onclick="openStatementFromEdit()">📄 كشف حساب المشترك</button>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px;" id="editRemindBtns">
                     <button class="btn-warning" onclick="sendWarning()">⚠️ واتساب</button>
                     <button class="btn-sms" onclick="sendSMSWarning()">💬 SMS</button>
                 </div>
-                <button class="btn-main" style="background:none; color:var(--text); border:1px solid var(--border); margin-top:10px;" onclick="closeModal()">إغلاق</button>
+                <button class="btn-ghost" style="margin-top:10px;" onclick="closeModal()">إغلاق</button>
             </div>
         </div>
     </div>
 
+    <!-- ===== Statement modal ===== -->
+    <div id="statementModal" class="modal">
+        <div class="modal-content wide">
+            <div id="statementContent"></div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-top:14px;">
+                <button class="btn-main" onclick="printStatement()">🖨️ طباعة / حفظ PDF</button>
+                <button class="btn-ghost" onclick="sendStatementWhatsApp()">📲 إرسال الكشف واتساب</button>
+            </div>
+            <button class="btn-ghost" style="margin-top:8px;" onclick="closeStatement()">إغلاق</button>
+        </div>
+    </div>
+
+    <!-- ===== Bulk reminders modal ===== -->
+    <div id="bulkModal" class="modal">
+        <div class="modal-content wide">
+            <h3 style="color:var(--gold); margin-top:0; text-align:center;">📣 تذكير المتأخرين</h3>
+            <p style="text-align:center; font-size:13px; color:var(--muted);">تم إرسال <b id="bulkSent">0</b> من <b id="bulkTotal">0</b> — اضغط «إرسال» لكل مشترك على حدة</p>
+            <div id="bulkList"></div>
+            <button class="btn-ghost" style="margin-top:12px;" onclick="closeBulk()">إغلاق</button>
+        </div>
+    </div>
+
+    <!-- ===== Edit user modal ===== -->
+    <div id="userModal" class="modal">
+        <div class="modal-content">
+            <h3 style="color:var(--gold); margin-top:0; text-align:center;">تعديل مستخدم</h3>
+            <input type="hidden" id="editUserName">
+            <div style="text-align:center; font-weight:800; margin-bottom:10px;" id="editUserLabel">—</div>
+            <label>كلمة مرور جديدة (اتركها فارغة للإبقاء على الحالية):</label>
+            <input type="password" id="editUserPass" placeholder="••••••" autocomplete="new-password">
+            <label>الصلاحيات:</label>
+            <div class="perm-grid" id="editUserPerms"></div>
+            <button class="btn-main" onclick="saveUserEdit()">حفظ</button>
+            <button class="btn-ghost" style="margin-top:8px;" onclick="closeUserModal()">إغلاق</button>
+        </div>
+    </div>
+
+    <div id="printArea"></div>
+
     <script>
-        function toggleTheme() {
-            document.body.classList.toggle('light-theme');
-            const isLight = document.body.classList.contains('light-theme');
-            document.getElementById('themeBtn').innerText = isLight ? '☀️' : '🌙';
-            localStorage.setItem('theme', isLight ? 'light' : 'dark');
+    'use strict';
+    const $ = id => document.getElementById(id);
+
+    /* ===== SweetAlert fallback (if CDN failed / offline) ===== */
+    if (!window.Swal) {
+        window.Swal = {
+            fire: function (a, b, c) {
+                if (a && typeof a === 'object') {
+                    const msg = (a.title || '') + (a.text ? '\n' + a.text : '');
+                    if (a.showCancelButton) return Promise.resolve({ isConfirmed: window.confirm(msg) });
+                    window.alert(msg);
+                    return Promise.resolve({ isConfirmed: true });
+                }
+                window.alert((a || '') + (b ? '\n' + b : ''));
+                return Promise.resolve({ isConfirmed: true });
+            }
+        };
+    }
+
+    /* ============================================================
+       Storage layer (DB) — ALL localStorage access goes through here.
+       A future cloud sync (e.g. Firebase) only needs to replace
+       these functions; the rest of the app calls DB.* only.
+       ============================================================ */
+    const DB = {
+        _get(key, fallback) {
+            try { const v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v); }
+            catch (e) { return fallback; }
+        },
+        _set(key, val) {
+            try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+        },
+        loadRecords() {
+            const raw = DB._get('elec_records', []);
+            const arr = Array.isArray(raw) ? raw : [];
+            let changed = false;
+            const out = arr.map(r => {
+                const rec = Object.assign({}, r);
+                if (!rec.id) { rec.id = DB._genId(); changed = true; }
+                if (typeof rec.date === 'undefined') { rec.date = ''; changed = true; }
+                if (!rec.status) { rec.status = 'pending'; changed = true; }
+                return rec;
+            });
+            if (changed) DB.saveRecords(out);
+            return out;
+        },
+        saveRecords(arr) { DB._set('elec_records', arr); },
+        loadPrice() {
+            const p = parseFloat(localStorage.getItem('elec_price'));
+            return isNaN(p) ? 0.5 : p;
+        },
+        savePrice(v) { try { localStorage.setItem('elec_price', v); } catch (e) {} },
+        loadUsers() {
+            const u = DB._get('elec_users', []);
+            return Array.isArray(u) ? u : [];
+        },
+        saveUsers(arr) { DB._set('elec_users', arr); },
+        _genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+    };
+
+    /* ===== Helpers ===== */
+    function todayStr() {
+        const d = new Date();
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+    function monthKeyOf(dateStr) { return dateStr ? String(dateStr).slice(0, 7) : ''; }
+    function currentMonthKey() {
+        const d = new Date();
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    }
+    function fmtDate(dateStr) {
+        if (!dateStr) return '—';
+        const d = new Date(dateStr + 'T00:00:00');
+        if (isNaN(d)) return dateStr;
+        return d.toLocaleDateString('ar', { year: 'numeric', month: '2-digit', day: '2-digit' });
+    }
+    function monthLabel(key) {
+        if (!key) return 'بدون تاريخ';
+        const d = new Date(key + '-01T00:00:00');
+        if (isNaN(d)) return key;
+        return d.toLocaleDateString('ar', { month: 'long', year: 'numeric' });
+    }
+    function num(v) { const n = parseFloat(v); return isNaN(n) ? 0 : n; }
+    function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+    function download(filename, content, type) {
+        const blob = new Blob([content], { type: type || 'application/octet-stream' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }
+
+    /* ===== Password hashing (SHA-256; plaintext is never stored) ===== */
+    async function sha256(text) {
+        if (window.crypto && crypto.subtle) {
+            const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+            return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+        // Fallback for non-secure contexts (not SHA-256; only used consistently within such contexts)
+        let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+        for (let i = 0; i < text.length; i++) {
+            const ch = text.charCodeAt(i);
+            h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677);
+        }
+        h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+        h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+        return 'fb' + (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
+    }
+
+    /* ===== Users, roles & permissions ===== */
+    const PERM_DEFS = [
+        ['add', '➕ إضافة قراءات'], ['edit', '✏️ تعديل السجلات'], ['delete', '🗑️ حذف'],
+        ['pay', '💵 تغيير حالة الدفع'], ['remind', '📣 إرسال التذكيرات'], ['statement', '📄 كشف الحساب'],
+        ['backup', '💾 النسخ الاحتياطي'], ['users', '👥 إدارة الموظفين']
+    ];
+    const ALL_PERMS = {};
+    PERM_DEFS.forEach(([k]) => ALL_PERMS[k] = true);
+    // Seed admin: username 'mosab' — only the SHA-256 hash of the original password is kept here, never the plaintext.
+    const SEED_ADMIN_HASH = '332be29e33e08a3dc4620d86ddfb423e57b4f617389f4f77d9b1f3694b57d544';
+
+    function seedUsers() {
+        let users = DB.loadUsers();
+        if (!users.length) {
+            users = [{ username: 'mosab', passHash: SEED_ADMIN_HASH, role: 'admin', perms: Object.assign({}, ALL_PERMS) }];
+            DB.saveUsers(users);
+        }
+        return users;
+    }
+    function findUser(username) {
+        return DB.loadUsers().find(u => u.username === username) || null;
+    }
+    function currentUser() {
+        const un = sessionStorage.getItem('elec_session');
+        return un ? findUser(un) : null;
+    }
+    function hasPerm(p) {
+        const u = currentUser();
+        if (!u) return false;
+        if (u.role === 'admin') return true;
+        return !!(u.perms && u.perms[p]);
+    }
+    function startSession(username) {
+        sessionStorage.setItem('elec_session', username);
+        try { localStorage.setItem('elec_last_user', username); } catch (e) {}
+        enterPanel();
+    }
+
+    async function login() {
+        const un = $('user').value.trim();
+        const pw = $('pass').value;
+        const user = findUser(un);
+        if (!user) return Swal.fire('خطأ', 'بيانات غير صحيحة', 'error');
+        const h = await sha256(pw);
+        if (h !== user.passHash) return Swal.fire('خطأ', 'بيانات غير صحيحة', 'error');
+        $('pass').value = '';
+        startSession(un);
+    }
+    function logout() {
+        sessionStorage.removeItem('elec_session');
+        $('admin-panel').style.display = 'none';
+        $('login-page').style.display = 'flex';
+    }
+
+    function enterPanel() {
+        const u = currentUser();
+        if (!u) return;
+        $('login-page').style.display = 'none';
+        $('admin-panel').style.display = 'block';
+        $('currentUserChip').textContent = '👤 ' + u.username + ' • ' + (u.role === 'admin' ? 'مدير' : 'موظف');
+        $('accountInfo').innerHTML = 'المستخدم: <b>' + esc(u.username) + '</b> — الدور: <b>' + (u.role === 'admin' ? 'مدير النظام' : 'موظف') + '</b>';
+        applyPerms();
+        renderAll();
+        if (u.role === 'admin') renderUsers();
+        setupFingerprintUI();
+    }
+
+    function applyPerms() {
+        $('addCard').style.display = hasPerm('add') ? '' : 'none';
+        $('backupCard').style.display = hasPerm('backup') ? '' : 'none';
+        $('usersCard').style.display = (currentUser() && currentUser().role === 'admin') ? '' : 'none';
+        $('bulkBtn').style.display = hasPerm('remind') ? '' : 'none';
+    }
+
+    async function changeMyPassword() {
+        const u = currentUser();
+        if (!u) return;
+        const oldH = await sha256($('myOldPass').value);
+        if (oldH !== u.passHash) return Swal.fire('خطأ', 'كلمة المرور الحالية غير صحيحة', 'error');
+        const np = $('myNewPass').value;
+        if (!np || np.length < 4) return Swal.fire('تنبيه', 'كلمة المرور الجديدة قصيرة جداً (4 أحرف على الأقل)', 'info');
+        const users = DB.loadUsers();
+        const rec = users.find(x => x.username === u.username);
+        rec.passHash = await sha256(np);
+        DB.saveUsers(users);
+        $('myOldPass').value = ''; $('myNewPass').value = '';
+        Swal.fire('تم!', 'تم تغيير كلمة المرور بنجاح', 'success');
+    }
+
+    /* ===== Fingerprint (WebAuthn local unlock) ===== */
+    function b64encode(buf) {
+        const bytes = new Uint8Array(buf); let s = '';
+        bytes.forEach(b => s += String.fromCharCode(b));
+        return btoa(s);
+    }
+    function b64decode(str) {
+        const s = atob(str); const bytes = new Uint8Array(s.length);
+        for (let i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i);
+        return bytes.buffer;
+    }
+    function webauthnSupported() { return !!(window.PublicKeyCredential && navigator.credentials); }
+    function storedCredUser() {
+        const last = localStorage.getItem('elec_last_user');
+        if (last && localStorage.getItem('elec_webauthn_' + last)) return last;
+        for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.indexOf('elec_webauthn_') === 0) return k.slice('elec_webauthn_'.length);
+        }
+        return null;
+    }
+    function setupFingerprintUI() {
+        const u = currentUser();
+        if (!u) return;
+        $('fpEnableWrap').style.display = webauthnSupported() ? '' : 'none';
+    }
+    function refreshFingerprintLoginBtn() {
+        const show = webauthnSupported() && !!storedCredUser();
+        $('btnFingerprintLogin').style.display = show ? '' : 'none';
+        $('fpLoginHint').style.display = show ? '' : 'none';
+    }
+    async function enableFingerprint() {
+        const u = currentUser();
+        if (!u) return;
+        if (!webauthnSupported()) return Swal.fire('غير مدعوم', 'هذا المتصفح أو الجهاز لا يدعم الدخول بالبصمة', 'error');
+        try {
+            const challenge = new Uint8Array(32); crypto.getRandomValues(challenge);
+            const cred = await navigator.credentials.create({
+                publicKey: {
+                    challenge: challenge,
+                    rp: { name: 'نظام مصعب' },
+                    user: { id: new TextEncoder().encode(u.username), name: u.username, displayName: u.username },
+                    pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+                    authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
+                    timeout: 60000
+                }
+            });
+            if (!cred) throw new Error('no credential');
+            try { localStorage.setItem('elec_webauthn_' + u.username, b64encode(cred.rawId)); } catch (e) {}
+            Swal.fire('تم!', 'تم تفعيل الدخول بالبصمة على هذا الجهاز', 'success');
+        } catch (e) {
+            Swal.fire('لم تتم العملية', 'تم إلغاء تفعيل البصمة أو حدث خطأ. تأكد أنك على اتصال آمن (HTTPS) وأن الجهاز يدعم البصمة.', 'error');
+        }
+    }
+    async function loginWithFingerprint() {
+        if (!webauthnSupported()) return Swal.fire('غير مدعوم', 'هذا المتصفح لا يدعم الدخول بالبصمة', 'error');
+        const username = storedCredUser();
+        if (!username) return Swal.fire('تنبيه', 'لا توجد بصمة مفعّلة على هذا الجهاز بعد', 'info');
+        try {
+            const credId = b64decode(localStorage.getItem('elec_webauthn_' + username));
+            const challenge = new Uint8Array(32); crypto.getRandomValues(challenge);
+            const assertion = await navigator.credentials.get({
+                publicKey: {
+                    challenge: challenge,
+                    allowCredentials: [{ type: 'public-key', id: credId }],
+                    userVerification: 'required',
+                    timeout: 60000
+                }
+            });
+            if (!assertion) throw new Error('no assertion');
+            if (!findUser(username)) return Swal.fire('خطأ', 'المستخدم المرتبط بهذه البصمة لم يعد موجوداً', 'error');
+            startSession(username);
+        } catch (e) {
+            Swal.fire('فشل الدخول', 'لم يتم التحقق من البصمة. حاول مرة أخرى أو ادخل بكلمة المرور.', 'error');
+        }
+    }
+</script>
+
+    <script>
+    /* ===== Theme ===== */
+    function toggleTheme() {
+        document.body.classList.toggle('light-theme');
+        const isLight = document.body.classList.contains('light-theme');
+        $('themeBtn').innerText = isLight ? '☀️' : '🌙';
+        try { localStorage.setItem('theme', isLight ? 'light' : 'dark'); } catch (e) {}
+    }
+
+    /* ===== Price & calculation ===== */
+    function getPrice() { return num($('price').value) || DB.loadPrice() || 0.5; }
+    function savePrice() { DB.savePrice($('price').value); }
+    function calculate() {
+        const p = num($('prev').value), c = num($('curr').value);
+        $('total-val').innerText = ((c - p) * getPrice()).toFixed(2);
+    }
+    function reCalcEdit() {
+        const p = num($('editPrev').value), c = num($('editCurr').value);
+        $('editTotal').value = ((c - p) * getPrice()).toFixed(2);
+    }
+
+    /* ===== Subscribers (derived from records) ===== */
+    function getSubscribers() {
+        const map = {};
+        DB.loadRecords().forEach(r => {
+            const key = (r.name || '').trim();
+            if (!key) return;
+            if (!map[key]) map[key] = { name: key, phone: r.phone || '', lastCurr: r.curr, lastDate: r.date || '' };
+            map[key].phone = r.phone || map[key].phone;
+            map[key].lastCurr = r.curr; // records are chronological: last one wins
+            map[key].lastDate = r.date || map[key].lastDate;
+        });
+        return Object.values(map);
+    }
+    function renderSubscribers() {
+        const dl = $('subsList');
+        dl.innerHTML = '';
+        getSubscribers().forEach(s => {
+            const o = document.createElement('option');
+            o.value = s.name;
+            dl.appendChild(o);
+        });
+    }
+    function onSubscriberPick() {
+        const name = $('name').value.trim();
+        if (!name) return;
+        const sub = getSubscribers().find(s => s.name === name);
+        if (sub) {
+            if (sub.phone) $('phone').value = sub.phone;
+            if (sub.lastCurr !== '' && sub.lastCurr != null) { $('prev').value = sub.lastCurr; calculate(); }
+        }
+    }
+
+    /* ===== Filters state ===== */
+    let statusFilter = 'all';
+    function setStatusFilter(f) {
+        statusFilter = f;
+        document.querySelectorAll('#statusFilter button').forEach(b => b.classList.toggle('active', b.dataset.f === f));
+        applyFilters();
+    }
+    function renderMonthFilter() {
+        const sel = $('monthFilter');
+        const current = sel.value || 'all';
+        const months = {};
+        DB.loadRecords().forEach(r => { const k = monthKeyOf(r.date); if (k) months[k] = true; });
+        sel.innerHTML = '<option value="all">كل الأشهر</option>';
+        Object.keys(months).sort().reverse().forEach(k => {
+            const o = document.createElement('option');
+            o.value = k; o.textContent = monthLabel(k);
+            sel.appendChild(o);
+        });
+        if (current !== 'all' && months[current]) sel.value = current;
+    }
+    function applyFilters() { renderTable(); }
+
+    /* ===== Stats ===== */
+    function renderStats() {
+        const records = DB.loadRecords();
+        let paid = 0, pending = 0, monthKwh = 0;
+        const unpaidSubs = {};
+        const mk = currentMonthKey();
+        records.forEach(r => {
+            if (r.status === 'paid') paid += num(r.total);
+            else { pending += num(r.total); unpaidSubs[(r.name || '').trim()] = true; }
+            if (monthKeyOf(r.date) === mk) monthKwh += (num(r.curr) - num(r.prev));
+        });
+        $('statSubs').textContent = getSubscribers().length;
+        $('statPaid').textContent = paid.toFixed(2);
+        $('statPending').textContent = pending.toFixed(2);
+        $('statMonthKwh').textContent = monthKwh.toFixed(2);
+        $('statUnpaid').textContent = Object.keys(unpaidSubs).filter(Boolean).length;
+    }
+
+    /* ===== Records table ===== */
+    function renderTable() {
+        const history = DB.loadRecords();
+        const q = ($('searchInput').value || '').toLowerCase();
+        const mf = $('monthFilter').value || 'all';
+        const body = $('history-body');
+        body.innerHTML = '';
+        const canPay = hasPerm('pay'), canDel = hasPerm('delete'), canOpen = hasPerm('edit') || hasPerm('statement');
+        let shown = 0;
+        history.slice().reverse().forEach(r => {
+            const idx = history.indexOf(r);
+            if (statusFilter !== 'all' && r.status !== statusFilter) return;
+            if (mf !== 'all' && monthKeyOf(r.date) !== mf) return;
+            if (q && (r.name || '').toLowerCase().indexOf(q) === -1) return;
+            shown++;
+            const isPaid = r.status === 'paid';
+            const tr = document.createElement('tr');
+            tr.innerHTML =
+                '<td' + (canOpen ? ' onclick="openEdit(' + idx + ')"' : '') + '><b>' + esc(r.name) + '</b></td>' +
+                '<td' + (canOpen ? ' onclick="openEdit(' + idx + ')"' : '') + '>' + fmtDate(r.date) + '</td>' +
+                '<td' + (canOpen ? ' onclick="openEdit(' + idx + ')"' : '') + '>' + esc(r.prev) + '/' + esc(r.curr) + '</td>' +
+                '<td' + (canOpen ? ' onclick="openEdit(' + idx + ')"' : '') + ' style="color:var(--gold); font-weight:700;">' + esc(r.total) + '</td>' +
+                '<td>' + (canPay
+                    ? '<button type="button" class="pay-toggle ' + (isPaid ? 'paid' : 'pending') + '" onclick="toggleStatus(' + idx + ')">' + (isPaid ? '✅ مدفوع' : '⏳ انتظار') + '</button>'
+                    : '<span style="color:' + (isPaid ? '#4ade80' : '#fbbf24') + '; font-weight:700;">' + (isPaid ? 'مدفوع' : 'انتظار') + '</span>') + '</td>' +
+                '<td>' + (canDel ? '<button type="button" class="icon-btn" onclick="deleteRecord(' + idx + ')" aria-label="حذف">🗑️</button>' : '') + '</td>';
+            body.appendChild(tr);
+        });
+        if (!shown) body.innerHTML = '<tr class="empty-row"><td colspan="6">لا توجد سجلات مطابقة</td></tr>';
+    }
+    function loadHistory() { renderAll(); }
+    function renderAll() { renderStats(); renderMonthFilter(); renderSubscribers(); renderTable(); }
+
+    function toggleStatus(idx) {
+        if (!hasPerm('pay')) return;
+        const history = DB.loadRecords();
+        if (!history[idx]) return;
+        history[idx].status = history[idx].status === 'paid' ? 'pending' : 'paid';
+        DB.saveRecords(history);
+        renderAll();
+    }
+
+    /* ===== Add reading ===== */
+    async function saveRecord() {
+        if (!hasPerm('add')) return Swal.fire('غير مصرح', 'ليست لديك صلاحية الإضافة', 'error');
+        const name = $('name').value.trim(), phone = $('phone').value.trim();
+        const prev = $('prev').value, curr = $('curr').value;
+        const date = $('recDate').value || todayStr();
+        const total = $('total-val').innerText;
+        if (!name || curr === '') return Swal.fire('تنبيه', 'أكمل البيانات', 'info');
+
+        if (num(curr) < num(prev)) {
+            const res = await Swal.fire({ title: 'تنبيه', text: 'القراءة الحالية أقل من السابقة — هل أنت متأكد من الحفظ؟', icon: 'warning', showCancelButton: true, confirmButtonText: 'نعم، حفظ', cancelButtonText: 'إلغاء' });
+            if (!res.isConfirmed) return;
+        }
+        const history = DB.loadRecords();
+        const mk = monthKeyOf(date);
+        const dup = history.some(r => (r.name || '').trim() === name && monthKeyOf(r.date) === mk && mk !== '');
+        if (dup) {
+            const res = await Swal.fire({ title: 'قراءة مكررة', text: 'هذا المشترك لديه قراءة مسجلة في نفس الشهر — هل تريد الحفظ على أي حال؟', icon: 'warning', showCancelButton: true, confirmButtonText: 'نعم، حفظ', cancelButtonText: 'إلغاء' });
+            if (!res.isConfirmed) return;
         }
 
-        function login() {
-            if (document.getElementById('user').value === 'mosab' && document.getElementById('pass').value === '272007') {
-                document.getElementById('login-page').style.display = 'none';
-                document.getElementById('admin-panel').style.display = 'block';
-                loadHistory();
-            } else { Swal.fire('خطأ', 'بيانات غير صحيحة', 'error'); }
-        }
+        history.push({ id: DB._genId(), name: name, phone: phone, prev: prev, curr: curr, total: total, status: 'pending', date: date });
+        DB.saveRecords(history);
+        renderAll();
 
-        function logout() {
-            document.getElementById('login-page').style.display = 'flex';
-            document.getElementById('admin-panel').style.display = 'none';
-        }
-
-        function calculate() {
-            const p = parseFloat(document.getElementById('prev').value) || 0;
-            const c = parseFloat(document.getElementById('curr').value) || 0;
-            const price = parseFloat(document.getElementById('price').value) || 0.5;
-            document.getElementById('total-val').innerText = ((c - p) * price).toFixed(2);
-        }
-
-        function reCalcEdit() {
-            const p = parseFloat(document.getElementById('editPrev').value) || 0;
-            const c = parseFloat(document.getElementById('editCurr').value) || 0;
-            const price = parseFloat(document.getElementById('price').value) || 0.5;
-            document.getElementById('editTotal').value = ((c - p) * price).toFixed(2);
-        }
-
-        function saveRecord() {
-            const name = document.getElementById('name').value, phone = document.getElementById('phone').value;
-            const prev = document.getElementById('prev').value, curr = document.getElementById('curr').value;
-            const total = document.getElementById('total-val').innerText;
-            if(!name || !curr) return Swal.fire('تنبيه', 'أكمل البيانات', 'info');
-            
-            const history = JSON.parse(localStorage.getItem('elec_records') || '[]');
-            history.push({ name, phone, prev, curr, total, status: 'pending' });
-            localStorage.setItem('elec_records', JSON.stringify(history));
-            loadHistory();
-            
-            // --- الرسالة المطلوبة من مصعب ---
-            const diff = (parseFloat(curr) - parseFloat(prev)).toFixed(2);
-            const msg = `فاتورة كهرباء للمشترك: ${name}
+        // --- الرسالة المطلوبة من مصعب ---
+        const diff = (parseFloat(curr) - parseFloat(prev)).toFixed(2);
+        const msg = `فاتورة كهرباء للمشترك: ${name}
 س/ ${prev}
 ح/ ${curr}
 الفرق/ ${diff} كيلو وات
 مستحق/ ${total} شيكل
 تحويل بال باي: 0597034313`;
-            
-            window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
-            Swal.fire('تم!', 'تم الحفظ وإرسال الفاتورة', 'success');
-            // تنظيف الحقول بعد الحفظ
-            document.getElementById('name').value = ''; document.getElementById('phone').value = '';
-            document.getElementById('prev').value = ''; document.getElementById('curr').value = '';
-            document.getElementById('total-val').innerText = '0.00';
-        }
 
-        function loadHistory() {
-            const history = JSON.parse(localStorage.getItem('elec_records') || '[]');
-            const body = document.getElementById('history-body');
-            body.innerHTML = '';
-            history.slice().reverse().forEach((r, idx) => {
-                const actualIdx = history.length - 1 - idx;
-                const color = r.status === 'paid' ? '#27ae60' : '#f39c12';
-                body.innerHTML += `<tr>
-                    <td onclick="openEdit(${actualIdx})"><b>${r.name}</b></td>
-                    <td onclick="openEdit(${actualIdx})">${r.prev}/${r.curr}</td>
-                    <td onclick="openEdit(${actualIdx})" style="color:var(--gold)">${r.total}</td>
-                    <td onclick="openEdit(${actualIdx})" style="color:${color}">${r.status === 'paid' ? 'مدفوع' : 'انتظار'}</td>
-                    <td><button onclick="deleteRecord(${actualIdx})" style="background:none; border:none; color:var(--danger); cursor:pointer; font-size:16px;">🗑️</button></td>
-                </tr>`;
-            });
-        }
+        if (phone) window.open('https://wa.me/' + phone + '?text=' + encodeURIComponent(msg), '_blank');
+        Swal.fire('تم!', 'تم الحفظ' + (phone ? ' وإرسال الفاتورة' : '') , 'success');
+        $('name').value = ''; $('phone').value = '';
+        $('prev').value = ''; $('curr').value = '';
+        $('total-val').innerText = '0.00';
+    }
 
-        function openEdit(idx) {
-            const r = JSON.parse(localStorage.getItem('elec_records'))[idx];
-            document.getElementById('editIdx').value = idx;
-            document.getElementById('editName').value = r.name;
-            document.getElementById('editPhone').value = r.phone;
-            document.getElementById('editPrev').value = r.prev;
-            document.getElementById('editCurr').value = r.curr;
-            document.getElementById('editTotal').value = r.total;
-            document.getElementById('editStatus').value = r.status;
-            document.getElementById('editModal').style.display = 'flex';
-        }
+    /* ===== Edit record ===== */
+    function openEdit(idx) {
+        if (!hasPerm('edit') && !hasPerm('statement')) return;
+        const r = DB.loadRecords()[idx];
+        if (!r) return;
+        $('editIdx').value = idx;
+        $('editName').value = r.name || '';
+        $('editPhone').value = r.phone || '';
+        $('editDate').value = r.date || '';
+        $('editPrev').value = r.prev;
+        $('editCurr').value = r.curr;
+        $('editTotal').value = r.total;
+        $('editStatus').value = r.status || 'pending';
+        $('editSaveBtn').style.display = hasPerm('edit') ? '' : 'none';
+        $('editStatementBtn').style.display = hasPerm('statement') ? '' : 'none';
+        $('editRemindBtns').style.display = hasPerm('remind') ? '' : 'none';
+        $('editModal').style.display = 'flex';
+    }
+    function updateRecord() {
+        if (!hasPerm('edit')) return;
+        const idx = num($('editIdx').value);
+        const history = DB.loadRecords();
+        if (!history[idx]) return;
+        history[idx] = Object.assign({}, history[idx], {
+            name: $('editName').value,
+            phone: $('editPhone').value,
+            date: $('editDate').value,
+            prev: $('editPrev').value,
+            curr: $('editCurr').value,
+            total: $('editTotal').value,
+            status: $('editStatus').value
+        });
+        DB.saveRecords(history);
+        renderAll(); closeModal(); Swal.fire('تم!', 'تم تحديث البيانات', 'success');
+    }
+    function deleteRecord(idx) {
+        if (!hasPerm('delete')) return;
+        Swal.fire({ title: 'حذف السجل؟', icon: 'warning', showCancelButton: true, confirmButtonText: 'حذف', cancelButtonText: 'إلغاء' }).then(res => {
+            if (res.isConfirmed) {
+                const h = DB.loadRecords();
+                h.splice(idx, 1);
+                DB.saveRecords(h);
+                renderAll();
+            }
+        });
+    }
+    function closeModal() { $('editModal').style.display = 'none'; }
 
-        function updateRecord() {
-            const idx = document.getElementById('editIdx').value;
-            let history = JSON.parse(localStorage.getItem('elec_records'));
-            history[idx] = { 
-                name: document.getElementById('editName').value,
-                phone: document.getElementById('editPhone').value,
-                prev: document.getElementById('editPrev').value,
-                curr: document.getElementById('editCurr').value,
-                total: document.getElementById('editTotal').value,
-                status: document.getElementById('editStatus').value
-            };
-            localStorage.setItem('elec_records', JSON.stringify(history));
-            loadHistory(); closeModal(); Swal.fire('تم!', 'تم تحديث البيانات', 'success');
-        }
+    /* ===== Reminders (single) ===== */
+    function reminderText(n, t) {
+        return 'تذكير سداد للمشترك: ' + n + '\nالمبلغ المستحق: ' + t + ' شيكل\nيرجى السداد لتجنب الفصل.';
+    }
+    function sendWarning() {
+        const n = $('editName').value, ph = $('editPhone').value, t = $('editTotal').value;
+        window.open('https://wa.me/' + ph + '?text=' + encodeURIComponent(reminderText(n, t)), '_blank');
+    }
+    function sendSMSWarning() {
+        window.location.href = 'sms:' + $('editPhone').value + '?body=يرجى سداد فاتورة الكهرباء';
+    }
+    </script>
 
-        function deleteRecord(idx) {
-            Swal.fire({ title: 'حذف المشترك؟', icon: 'warning', showCancelButton: true, confirmButtonText: 'حذف', cancelButtonText: 'إلغاء' }).then(res => {
-                if(res.isConfirmed) {
-                    let h = JSON.parse(localStorage.getItem('elec_records'));
-                    h.splice(idx, 1);
-                    localStorage.setItem('elec_records', JSON.stringify(h));
-                    loadHistory();
-                }
-            });
-        }
-
-        function sendWarning() {
-            const n = document.getElementById('editName').value, ph = document.getElementById('editPhone').value, t = document.getElementById('editTotal').value;
-            const msg = `تذكير سداد للمشترك: ${n}\nالمبلغ المستحق: ${t} شيكل\nيرجى السداد لتجنب الفصل.`;
-            window.open(`https://wa.me/${ph}?text=${encodeURIComponent(msg)}`, '_blank');
-        }
-
-        function sendSMSWarning() {
-            window.location.href = `sms:${document.getElementById('editPhone').value}?body=يرجى سداد فاتورة الكهرباء`;
-        }
-
-        function closeModal() { document.getElementById('editModal').style.display = 'none'; }
-        function savePrice() { localStorage.setItem('elec_price', document.getElementById('price').value); }
-        function filterTable() {
-            const filter = document.getElementById("searchInput").value.toLowerCase();
-            document.querySelectorAll("#recordsTable tbody tr").forEach(tr => tr.style.display = tr.innerText.toLowerCase().includes(filter) ? "" : "none");
-        }
-        window.onload = () => { 
-            if(localStorage.getItem('theme') === 'light') toggleTheme(); 
-            document.getElementById('price').value = localStorage.getItem('elec_price') || 0.5;
+    <script>
+    /* ===== Backup / Restore ===== */
+    function exportJSON() {
+        if (!hasPerm('backup')) return;
+        const data = {
+            app: 'mosab-elec', version: 2, exportedAt: new Date().toISOString(),
+            records: DB.loadRecords(),
+            price: localStorage.getItem('elec_price'),
+            users: DB.loadUsers()
         };
+        download('mosab-electricity-backup-' + todayStr() + '.json', JSON.stringify(data, null, 2), 'application/json');
+        Swal.fire('تم!', 'تم تنزيل النسخة الاحتياطية', 'success');
+    }
+    function exportCSV() {
+        if (!hasPerm('backup')) return;
+        const rows = [['الاسم', 'الهاتف', 'التاريخ', 'السابقة', 'الحالية', 'الفرق (ك.و)', 'المبلغ (شيكل)', 'الحالة']];
+        DB.loadRecords().forEach(r => {
+            rows.push([r.name || '', r.phone || '', r.date || '', r.prev, r.curr, (num(r.curr) - num(r.prev)).toFixed(2), r.total, r.status === 'paid' ? 'مدفوع' : 'انتظار']);
+        });
+        const csv = rows.map(row => row.map(c => '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+        download('mosab-electricity-' + todayStr() + '.csv', '﻿' + csv, 'text/csv;charset=utf-8');
+        Swal.fire('تم!', 'تم تنزيل ملف Excel (CSV)', 'success');
+    }
+    function importJSON(ev) {
+        if (!hasPerm('backup')) return;
+        const file = ev.target.files && ev.target.files[0];
+        ev.target.value = '';
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async () => {
+            let data;
+            try { data = JSON.parse(reader.result); }
+            catch (e) { return Swal.fire('خطأ', 'الملف غير صالح', 'error'); }
+            if (!data || !Array.isArray(data.records)) return Swal.fire('خطأ', 'الملف لا يحتوي على سجلات صالحة', 'error');
+            const res = await Swal.fire({ title: 'استيراد نسخة احتياطية؟', text: 'سيتم استبدال البيانات الحالية (' + data.records.length + ' سجل). هل أنت متأكد؟', icon: 'warning', showCancelButton: true, confirmButtonText: 'نعم، استيراد', cancelButtonText: 'إلغاء' });
+            if (!res.isConfirmed) return;
+            DB.saveRecords(data.records);
+            if (data.price != null) DB.savePrice(data.price);
+            if (Array.isArray(data.users) && data.users.length) DB.saveUsers(data.users);
+            $('price').value = DB.loadPrice();
+            renderAll();
+            if (currentUser() && currentUser().role === 'admin') renderUsers();
+            Swal.fire('تم!', 'تمت استعادة النسخة الاحتياطية بنجاح', 'success');
+        };
+        reader.readAsText(file);
+    }
+
+    /* ===== Bulk reminders ===== */
+    let bulkSentCount = 0;
+    function unpaidAggregates() {
+        const map = {};
+        DB.loadRecords().forEach(r => {
+            if (r.status === 'paid') return;
+            const key = (r.name || '').trim();
+            if (!key) return;
+            if (!map[key]) map[key] = { name: key, phone: r.phone || '', total: 0 };
+            map[key].total += num(r.total);
+            if (r.phone) map[key].phone = r.phone;
+        });
+        return Object.values(map);
+    }
+    function openBulkReminders() {
+        if (!hasPerm('remind')) return;
+        const list = unpaidAggregates();
+        bulkSentCount = 0;
+        $('bulkSent').textContent = '0';
+        $('bulkTotal').textContent = list.length;
+        const wrap = $('bulkList');
+        wrap.innerHTML = '';
+        if (!list.length) { wrap.innerHTML = '<p style="text-align:center; color:var(--muted);">🎉 لا يوجد متأخرون — الكل مسدّد</p>'; }
+        list.forEach(item => {
+            const row = document.createElement('div');
+            row.className = 'bulk-row';
+            row.innerHTML = '<div><b>' + esc(item.name) + '</b><br><small style="color:var(--muted)">' + esc(item.phone || 'بدون هاتف') + ' — مستحق: ' + item.total.toFixed(2) + ' شيكل</small></div>';
+            const btn = document.createElement('button');
+            btn.className = 'btn-main'; btn.type = 'button'; btn.textContent = '📲 إرسال';
+            btn.onclick = () => {
+                if (!item.phone) return Swal.fire('تنبيه', 'لا يوجد رقم هاتف لهذا المشترك', 'info');
+                window.open('https://wa.me/' + item.phone + '?text=' + encodeURIComponent(reminderText(item.name, item.total.toFixed(2))), '_blank');
+                btn.disabled = true; btn.textContent = '✅ تم';
+                bulkSentCount++;
+                $('bulkSent').textContent = bulkSentCount;
+            };
+            row.appendChild(btn);
+            wrap.appendChild(row);
+        });
+        $('bulkModal').style.display = 'flex';
+    }
+    function closeBulk() { $('bulkModal').style.display = 'none'; }
+
+    /* ===== Account statement (كشف حساب) ===== */
+    let stmtData = null;
+    function buildStatement(name) {
+        const records = DB.loadRecords().filter(r => (r.name || '').trim() === name)
+            .slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+        const phone = records.length ? (records[records.length - 1].phone || '') : '';
+        let due = 0, paid = 0;
+        records.forEach(r => { due += num(r.total); if (r.status === 'paid') paid += num(r.total); });
+        return { name: name, phone: phone, records: records, due: due, paid: paid, balance: due - paid };
+    }
+    function statementHTML(st) {
+        let rows = '';
+        st.records.forEach(r => {
+            rows += '<tr><td>' + fmtDate(r.date) + '</td><td>' + esc(r.prev) + '</td><td>' + esc(r.curr) + '</td><td>' +
+                (num(r.curr) - num(r.prev)).toFixed(2) + '</td><td>' + esc(r.total) + '</td><td>' +
+                (r.status === 'paid' ? 'مدفوع ✅' : 'انتظار ⏳') + '</td></tr>';
+        });
+        if (!st.records.length) rows = '<tr><td colspan="6">لا توجد قراءات لهذا المشترك</td></tr>';
+        return '<div class="stmt-head"><h3>📄 كشف حساب كهرباء</h3>' +
+            '<div>المشترك: <b>' + esc(st.name) + '</b>' + (st.phone ? ' — 📞 ' + esc(st.phone) : '') + '</div>' +
+            '<small style="color:var(--muted)">حتى تاريخ ' + fmtDate(todayStr()) + '</small></div>' +
+            '<div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>السابقة</th><th>الحالية</th><th>الفرق (ك.و)</th><th>المبلغ</th><th>الحالة</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+            '<div class="stmt-totals"><div>إجمالي المستحق<b>' + st.due.toFixed(2) + '</b></div>' +
+            '<div>إجمالي المدفوع<b>' + st.paid.toFixed(2) + '</b></div>' +
+            '<div>الرصيد المتبقي<b>' + st.balance.toFixed(2) + '</b></div></div>';
+    }
+    function openStatement(name) {
+        if (!hasPerm('statement')) return Swal.fire('غير مصرح', 'ليست لديك صلاحية كشف الحساب', 'error');
+        stmtData = buildStatement(name);
+        $('statementContent').innerHTML = statementHTML(stmtData);
+        $('statementModal').style.display = 'flex';
+    }
+    function openStatementFromEdit() {
+        const name = $('editName').value.trim();
+        closeModal();
+        openStatement(name);
+    }
+    function closeStatement() { $('statementModal').style.display = 'none'; }
+    function printStatement() {
+        if (!stmtData) return;
+        $('printArea').innerHTML = '<h2>⚡ نظام مصعب — كشف حساب كهرباء</h2>' + statementHTML(stmtData);
+        window.print();
+    }
+    function sendStatementWhatsApp() {
+        if (!stmtData) return;
+        if (!stmtData.phone) return Swal.fire('تنبيه', 'لا يوجد رقم هاتف لهذا المشترك', 'info');
+        let lines = 'كشف حساب كهرباء للمشترك: ' + stmtData.name + '\n——————————\n';
+        stmtData.records.forEach(r => {
+            lines += fmtDate(r.date) + ' | س/ ' + r.prev + ' ح/ ' + r.curr + ' | الفرق/ ' + (num(r.curr) - num(r.prev)).toFixed(2) + ' ك.و | ' + r.total + ' شيكل | ' + (r.status === 'paid' ? 'مدفوع ✅' : 'انتظار ⏳') + '\n';
+        });
+        lines += '——————————\nإجمالي المستحق: ' + stmtData.due.toFixed(2) + ' شيكل\nإجمالي المدفوع: ' + stmtData.paid.toFixed(2) + ' شيكل\nالرصيد المتبقي: ' + stmtData.balance.toFixed(2) + ' شيكل\nتحويل بال باي: 0597034313';
+        window.open('https://wa.me/' + stmtData.phone + '?text=' + encodeURIComponent(lines), '_blank');
+    }
+
+    /* ===== Employee management (admin only) ===== */
+    function permCheckboxesHTML(prefix, perms) {
+        return PERM_DEFS.map(([k, label]) =>
+            '<label class="perm-item"><input type="checkbox" id="' + prefix + '_' + k + '"' + (perms && perms[k] ? ' checked' : '') + '> ' + label + '</label>'
+        ).join('');
+    }
+    function readPerms(prefix) {
+        const p = {};
+        PERM_DEFS.forEach(([k]) => { const el = $(prefix + '_' + k); p[k] = !!(el && el.checked); });
+        return p;
+    }
+    function renderUsers() {
+        $('newEmpPerms').innerHTML = permCheckboxesHTML('np', { add: true, pay: true, remind: true, statement: true });
+        const users = DB.loadUsers();
+        const me = currentUser();
+        const wrap = $('usersList');
+        wrap.innerHTML = '';
+        users.forEach(u => {
+            const row = document.createElement('div');
+            row.className = 'user-row';
+            const permCount = u.role === 'admin' ? 'كل الصلاحيات' : (PERM_DEFS.filter(([k]) => u.perms && u.perms[k]).length + ' صلاحية');
+            row.innerHTML = '<div><b>' + esc(u.username) + '</b> <small style="color:var(--muted)">' + (u.role === 'admin' ? '👑 مدير' : '👤 موظف') + ' — ' + permCount + '</small></div>';
+            const acts = document.createElement('div');
+            acts.className = 'acts';
+            const editBtn = document.createElement('button');
+            editBtn.type = 'button'; editBtn.textContent = '✏️ تعديل / كلمة مرور';
+            editBtn.onclick = () => openUserEdit(u.username);
+            acts.appendChild(editBtn);
+            if (u.role !== 'admin' && (!me || me.username !== u.username)) {
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button'; delBtn.textContent = '🗑️ حذف';
+                delBtn.style.color = 'var(--danger)';
+                delBtn.onclick = () => deleteEmployee(u.username);
+                acts.appendChild(delBtn);
+            }
+            row.appendChild(acts);
+            wrap.appendChild(row);
+        });
+    }
+    async function addEmployee() {
+        const un = $('newEmpUser').value.trim();
+        const pw = $('newEmpPass').value;
+        if (!un || !pw) return Swal.fire('تنبيه', 'أدخل اسم المستخدم وكلمة المرور', 'info');
+        if (findUser(un)) return Swal.fire('خطأ', 'اسم المستخدم موجود مسبقاً', 'error');
+        const users = DB.loadUsers();
+        users.push({ username: un, passHash: await sha256(pw), role: 'employee', perms: readPerms('np') });
+        DB.saveUsers(users);
+        $('newEmpUser').value = ''; $('newEmpPass').value = '';
+        renderUsers();
+        Swal.fire('تم!', 'تمت إضافة الموظف ' + un, 'success');
+    }
+    function openUserEdit(username) {
+        const u = findUser(username);
+        if (!u) return;
+        $('editUserName').value = username;
+        $('editUserLabel').textContent = '👤 ' + username + (u.role === 'admin' ? ' (مدير)' : ' (موظف)');
+        $('editUserPass').value = '';
+        $('editUserPerms').innerHTML = u.role === 'admin'
+            ? '<p style="font-size:13px; color:var(--muted);">المدير يملك كل الصلاحيات دائماً.</p>'
+            : permCheckboxesHTML('ep', u.perms || {});
+        $('userModal').style.display = 'flex';
+    }
+    async function saveUserEdit() {
+        const username = $('editUserName').value;
+        const users = DB.loadUsers();
+        const rec = users.find(x => x.username === username);
+        if (!rec) return;
+        if (rec.role !== 'admin') rec.perms = readPerms('ep');
+        const np = $('editUserPass').value;
+        if (np) {
+            if (np.length < 4) return Swal.fire('تنبيه', 'كلمة المرور قصيرة جداً (4 أحرف على الأقل)', 'info');
+            rec.passHash = await sha256(np);
+        }
+        DB.saveUsers(users);
+        closeUserModal(); renderUsers();
+        Swal.fire('تم!', 'تم حفظ بيانات المستخدم', 'success');
+    }
+    function deleteEmployee(username) {
+        Swal.fire({ title: 'حذف الموظف ' + username + '؟', icon: 'warning', showCancelButton: true, confirmButtonText: 'حذف', cancelButtonText: 'إلغاء' }).then(res => {
+            if (!res.isConfirmed) return;
+            DB.saveUsers(DB.loadUsers().filter(u => u.username !== username));
+            renderUsers();
+        });
+    }
+    function closeUserModal() { $('userModal').style.display = 'none'; }
+
+    /* ===== Init ===== */
+    seedUsers();
+    window.onload = () => {
+        if (localStorage.getItem('theme') === 'light' && !document.body.classList.contains('light-theme')) toggleTheme();
+        $('price').value = DB.loadPrice();
+        $('recDate').value = todayStr();
+        refreshFingerprintLoginBtn();
+        const sess = sessionStorage.getItem('elec_session');
+        if (sess && findUser(sess)) enterPanel();
+    };
+    if ('serviceWorker' in navigator) {
+        try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
+    }
     </script>
 </body>
 </html>
