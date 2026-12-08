@@ -1,7 +1,7 @@
 /* Service worker — نظام مصعب المتكامل ⚡
    Cache-first for same-origin app files; network-first fallback for CDN assets.
    Best-effort: if anything fails, the app simply works online as before. */
-const CACHE = 'mosab-elec-v3';
+const CACHE = 'mosab-elec-v4';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', event => {
