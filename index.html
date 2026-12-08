@@ -299,6 +299,16 @@
         .pay-toggle:active { transform: scale(0.95); }
         .pay-toggle.paid { background: rgba(34, 197, 94, 0.16); color: #4ade80; border-color: rgba(34, 197, 94, 0.45); box-shadow: 0 4px 12px rgba(34, 197, 94, 0.15); }
         .pay-toggle.pending { background: rgba(245, 158, 11, 0.13); color: #fbbf24; border-color: rgba(245, 158, 11, 0.45); }
+        .pay-toggle.partial { background: rgba(139, 92, 246, 0.16); color: #c4b5fd; border-color: rgba(139, 92, 246, 0.5); box-shadow: 0 4px 12px rgba(139, 92, 246, 0.15); }
+        .light-theme .pay-toggle.partial { color: #6d28d9; }
+        .pay-btn {
+            margin-top: 6px; border: 1px solid var(--gold-hair); background: rgba(245, 158, 11, 0.08); color: var(--gold-hi);
+            border-radius: 999px; min-height: 34px; padding: 4px 12px; cursor: pointer; font-family: inherit;
+            font-size: 11.5px; font-weight: 800; white-space: nowrap; transition: transform 0.15s, background 0.15s;
+        }
+        .pay-btn:active { transform: scale(0.95); background: rgba(245, 158, 11, 0.16); }
+        .remaining-note { display: block; color: #f87171; font-size: 11px; font-weight: 800; margin-top: 2px; }
+        .light-theme .remaining-note { color: #dc2626; }
         .light-theme .pay-toggle.paid { color: #15803d; }
         .light-theme .pay-toggle.pending { color: #b45309; }
         .icon-btn { background: none; border: none; cursor: pointer; font-size: 17px; min-width: 42px; min-height: 42px; border-radius: 11px; transition: background 0.15s; }
@@ -460,6 +470,7 @@
                 <div style="text-align: center; margin: 10px 0;">
                    المبلغ: <span id="total-val" style="color:var(--gold); font-weight:900; font-size:18px;">0.00</span> شيكل
                 </div>
+                <div id="balanceHint" style="display:none; text-align:center; color:#fbbf24; font-size:12.5px; font-weight:800; margin-bottom:9px; border:1px dashed rgba(245,158,11,0.5); border-radius:11px; padding:7px 9px;"></div>
                 <button class="btn-main" onclick="saveRecord()">حفظ وإرسال الفاتورة ✅</button>
             </div>
 
@@ -485,6 +496,7 @@
                 <div class="segmented" id="statusFilter">
                     <button type="button" data-f="all" class="active" onclick="setStatusFilter('all')">الكل</button>
                     <button type="button" data-f="paid" onclick="setStatusFilter('paid')">مدفوع</button>
+                    <button type="button" data-f="partial" onclick="setStatusFilter('partial')">جزئي</button>
                     <button type="button" data-f="pending" onclick="setStatusFilter('pending')">انتظار</button>
                 </div>
                 <select id="monthFilter" onchange="applyFilters()"><option value="all">كل الأشهر</option></select>
@@ -553,13 +565,20 @@
             <label>المبلغ المستحق (تلقائي):</label>
             <input type="text" id="editTotal" readonly style="background:rgba(255,255,255,0.05); color:var(--gold); font-weight:bold;">
 
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div><label>المدفوع حتى الآن:</label><input type="text" id="editPaidAmt" readonly style="background:rgba(255,255,255,0.05); color:#4ade80; font-weight:bold;"></div>
+                <div><label>المتبقي:</label><input type="text" id="editRemaining" readonly style="background:rgba(255,255,255,0.05); color:#f87171; font-weight:bold;"></div>
+            </div>
+
             <label>حالة الدفع:</label>
             <select id="editStatus">
                 <option value="pending">⏳ انتظار</option>
+                <option value="partial">💰 دفع جزئي</option>
                 <option value="paid">✅ تم التسديد</option>
             </select>
 
             <div style="margin-top: 15px; border-top: 1px solid var(--border); padding-top: 15px;">
+                <button class="btn-main" id="editPayBtn" style="background:linear-gradient(135deg,#a78bfa,#6d28d9); color:#fff; margin-bottom:8px; box-shadow:0 10px 22px rgba(124,58,237,0.30);" onclick="recordPaymentFromEdit()">💰 تسجيل دفعة</button>
                 <button class="btn-main" id="editSaveBtn" onclick="updateRecord()">حفظ التعديلات</button>
                 <button class="btn-ghost" id="editStatementBtn" style="margin-top:8px;" onclick="openStatementFromEdit()">📄 كشف حساب المشترك</button>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px;" id="editRemindBtns">
@@ -652,6 +671,20 @@
                 if (!rec.id) { rec.id = DB._genId(); changed = true; }
                 if (typeof rec.date === 'undefined') { rec.date = ''; changed = true; }
                 if (!rec.status) { rec.status = 'pending'; changed = true; }
+                // Partial-payments migration: derive paidAmt from the old status when missing
+                if (typeof rec.paidAmt === 'undefined') {
+                    rec.paidAmt = rec.status === 'paid' ? num(rec.total) : 0;
+                    changed = true;
+                } else if (rec.paidAmt !== num(rec.paidAmt)) {
+                    rec.paidAmt = num(rec.paidAmt);
+                    changed = true;
+                }
+                if (!Array.isArray(rec.payments)) {
+                    rec.payments = rec.paidAmt > 0 ? [{ amount: rec.paidAmt, date: rec.date || '' }] : [];
+                    changed = true;
+                }
+                const st = recStatus(rec);
+                if (rec.status !== st) { rec.status = st; changed = true; }
                 return rec;
             });
             if (changed) DB.saveRecords(out);
@@ -694,6 +727,30 @@
         return d.toLocaleDateString('ar', { month: 'long', year: 'numeric' });
     }
     function num(v) { const n = parseFloat(v); return isNaN(n) ? 0 : n; }
+    /* ===== Partial payments helpers ===== */
+    function recRemaining(r) { return Math.max(0, num(r && r.total) - num(r && r.paidAmt)); }
+    function recStatus(r) {
+        const p = num(r && r.paidAmt), t = num(r && r.total);
+        if (p <= 0) return 'pending';
+        if (p >= t) return 'paid';
+        return 'partial';
+    }
+    function syncRecStatus(r) { r.status = recStatus(r); return r; }
+    function statusLabel(r) {
+        const s = recStatus(r);
+        return s === 'paid' ? 'مدفوع ✅' : (s === 'partial' ? 'دفع جزئي 💰' : 'انتظار ⏳');
+    }
+    function subscriberBalance(name, excludeRecordId) {
+        const key = (name || '').trim();
+        if (!key) return 0;
+        let sum = 0;
+        DB.loadRecords().forEach(r => {
+            if ((r.name || '').trim() !== key) return;
+            if (excludeRecordId && r.id === excludeRecordId) return;
+            sum += recRemaining(r);
+        });
+        return sum;
+    }
     function esc(s) {
         return String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
     }
@@ -909,7 +966,11 @@
     }
     function reCalcEdit() {
         const p = num($('editPrev').value), c = num($('editCurr').value);
-        $('editTotal').value = ((c - p) * getPrice()).toFixed(2);
+        const t = (c - p) * getPrice();
+        $('editTotal').value = t.toFixed(2);
+        const rec = DB.loadRecords()[num($('editIdx').value)];
+        const paidAmt = rec ? num(rec.paidAmt) : 0;
+        $('editRemaining').value = Math.max(0, t - paidAmt).toFixed(2);
     }
 
     /* ===== Subscribers (derived from records) ===== */
@@ -936,11 +997,19 @@
     }
     function onSubscriberPick() {
         const name = $('name').value.trim();
-        if (!name) return;
+        const hint = $('balanceHint');
+        if (!name) { if (hint) hint.style.display = 'none'; return; }
         const sub = getSubscribers().find(s => s.name === name);
         if (sub) {
             if (sub.phone) $('phone').value = sub.phone;
             if (sub.lastCurr !== '' && sub.lastCurr != null) { $('prev').value = sub.lastCurr; calculate(); }
+        }
+        if (hint) {
+            const bal = subscriberBalance(name);
+            if (bal > 0) {
+                hint.textContent = '⚠️ تنبيه: على المشترك متبقي قديم ' + bal.toFixed(2) + ' ₪ وحينضاف للفاتورة الجاية';
+                hint.style.display = '';
+            } else hint.style.display = 'none';
         }
     }
 
@@ -973,8 +1042,10 @@
         const unpaidSubs = {};
         const mk = currentMonthKey();
         records.forEach(r => {
-            if (r.status === 'paid') paid += num(r.total);
-            else { pending += num(r.total); unpaidSubs[(r.name || '').trim()] = true; }
+            paid += num(r.paidAmt);
+            const rem = recRemaining(r);
+            pending += rem;
+            if (rem > 0) unpaidSubs[(r.name || '').trim()] = true;
             if (monthKeyOf(r.date) === mk) monthKwh += (num(r.curr) - num(r.prev));
         });
         $('statSubs').textContent = getSubscribers().length;
@@ -995,20 +1066,25 @@
         let shown = 0;
         history.slice().reverse().forEach(r => {
             const idx = history.indexOf(r);
-            if (statusFilter !== 'all' && r.status !== statusFilter) return;
+            if (statusFilter !== 'all' && recStatus(r) !== statusFilter) return;
             if (mf !== 'all' && monthKeyOf(r.date) !== mf) return;
             if (q && (r.name || '').toLowerCase().indexOf(q) === -1) return;
             shown++;
-            const isPaid = r.status === 'paid';
+            const st = recStatus(r);
+            const rem = recRemaining(r);
+            const pillCls = st === 'paid' ? 'paid' : (st === 'partial' ? 'partial' : 'pending');
+            const pillTxt = st === 'paid' ? '✅ مدفوع' : (st === 'partial' ? '💰 جزئي' : '⏳ انتظار');
+            const spanColor = st === 'paid' ? '#4ade80' : (st === 'partial' ? '#c4b5fd' : '#fbbf24');
+            const spanTxt = st === 'paid' ? 'مدفوع' : (st === 'partial' ? 'دفع جزئي' : 'انتظار');
             const tr = document.createElement('tr');
             tr.innerHTML =
                 '<td' + (canOpen ? ' onclick="openEdit(' + idx + ')"' : '') + '><b>' + esc(r.name) + '</b></td>' +
                 '<td' + (canOpen ? ' onclick="openEdit(' + idx + ')"' : '') + '>' + fmtDate(r.date) + '</td>' +
                 '<td' + (canOpen ? ' onclick="openEdit(' + idx + ')"' : '') + '>' + esc(r.prev) + '/' + esc(r.curr) + '</td>' +
-                '<td' + (canOpen ? ' onclick="openEdit(' + idx + ')"' : '') + ' style="color:var(--gold); font-weight:700;">' + esc(r.total) + '</td>' +
+                '<td' + (canOpen ? ' onclick="openEdit(' + idx + ')"' : '') + ' style="color:var(--gold); font-weight:700;">' + esc(r.total) + (rem > 0 ? '<span class="remaining-note">متبقي: ' + rem.toFixed(2) + '</span>' : '') + '</td>' +
                 '<td>' + (canPay
-                    ? '<button type="button" class="pay-toggle ' + (isPaid ? 'paid' : 'pending') + '" onclick="toggleStatus(' + idx + ')">' + (isPaid ? '✅ مدفوع' : '⏳ انتظار') + '</button>'
-                    : '<span style="color:' + (isPaid ? '#4ade80' : '#fbbf24') + '; font-weight:700;">' + (isPaid ? 'مدفوع' : 'انتظار') + '</span>') + '</td>' +
+                    ? '<button type="button" class="pay-toggle ' + pillCls + '" onclick="toggleStatus(' + idx + ')">' + pillTxt + '</button>' + (rem > 0 ? '<br><button type="button" class="pay-btn" onclick="recordPayment(' + idx + ')">💰 تسجيل دفعة</button>' : '')
+                    : '<span style="color:' + spanColor + '; font-weight:700;">' + spanTxt + '</span>') + '</td>' +
                 '<td>' + (canDel ? '<button type="button" class="icon-btn" onclick="deleteRecord(' + idx + ')" aria-label="حذف">🗑️</button>' : '') + '</td>';
             body.appendChild(tr);
         });
@@ -1020,10 +1096,68 @@
     function toggleStatus(idx) {
         if (!hasPerm('pay')) return;
         const history = DB.loadRecords();
-        if (!history[idx]) return;
-        history[idx].status = history[idx].status === 'paid' ? 'pending' : 'paid';
+        const r = history[idx];
+        if (!r) return;
+        if (!Array.isArray(r.payments)) r.payments = [];
+        if (recStatus(r) === 'paid') {
+            // إعادة فتح الفاتورة: تصفير الدفعات
+            r.paidAmt = 0;
+            r.payments = [];
+        } else {
+            // سداد كامل للمتبقي دفعة واحدة
+            const rem = recRemaining(r);
+            if (rem > 0) r.payments.push({ amount: rem, date: todayStr() });
+            r.paidAmt = num(r.total);
+        }
+        syncRecStatus(r);
         DB.saveRecords(history);
         renderAll();
+    }
+
+    /* ===== Record a (partial) payment ===== */
+    async function recordPayment(idx) {
+        if (!hasPerm('pay')) return Swal.fire('غير مصرح', 'ليست لديك صلاحية تسجيل الدفعات', 'error');
+        const history = DB.loadRecords();
+        const r = history[idx];
+        if (!r) return;
+        const remaining = recRemaining(r);
+        if (remaining <= 0) return Swal.fire('مسدّدة ✔️', 'هذه الفاتورة مسدّدة بالكامل', 'info');
+        const res = await Swal.fire({
+            title: '💰 تسجيل دفعة',
+            html: 'المشترك: <b>' + esc(r.name) + '</b><br>الفاتورة: <b>' + num(r.total).toFixed(2) + '</b> شيكل<br>المدفوع: <b>' + num(r.paidAmt).toFixed(2) + '</b> شيكل<br>المتبقي: <b>' + remaining.toFixed(2) + '</b> شيكل',
+            input: 'number',
+            inputLabel: 'مبلغ الدفعة (شيكل)',
+            inputValue: remaining.toFixed(2),
+            inputAttributes: { min: '0', step: '0.01' },
+            showCancelButton: true,
+            confirmButtonText: 'حفظ الدفعة 💾',
+            cancelButtonText: 'إلغاء',
+            inputValidator: v => {
+                if (v === '' || v == null || num(v) <= 0) return 'أدخل مبلغاً أكبر من صفر';
+                return undefined;
+            }
+        });
+        if (!res.isConfirmed) return;
+        let amount = num(res.value);
+        if (amount <= 0) return Swal.fire('تنبيه', 'أدخل مبلغاً أكبر من صفر', 'info');
+        if (amount > remaining) {
+            const c = await Swal.fire({ title: 'تنبيه', text: 'المبلغ المدخل (' + amount.toFixed(2) + ') أكبر من المتبقي (' + remaining.toFixed(2) + '). سيتم تسجيل المتبقي فقط.', icon: 'warning', showCancelButton: true, confirmButtonText: 'متابعة', cancelButtonText: 'إلغاء' });
+            if (!c.isConfirmed) return;
+            amount = remaining;
+        }
+        if (!Array.isArray(r.payments)) r.payments = [];
+        r.payments.push({ amount: amount, date: todayStr() });
+        r.paidAmt = num(r.paidAmt) + amount;
+        syncRecStatus(r);
+        DB.saveRecords(history);
+        renderAll();
+        if (recRemaining(r) <= 0) Swal.fire('تم السداد بالكامل ✔️', 'تم تسجيل الدفعة الأخيرة وسداد فاتورة ' + r.name + ' بالكامل 🎉', 'success');
+        else Swal.fire('تم!', 'تم تسجيل دفعة ' + amount.toFixed(2) + ' شيكل — المتبقي على الفاتورة: ' + recRemaining(r).toFixed(2) + ' شيكل', 'success');
+    }
+    function recordPaymentFromEdit() {
+        const idx = num($('editIdx').value);
+        closeModal();
+        recordPayment(idx);
     }
 
     /* ===== Mark all pending as paid (respects the active month filter) ===== */
@@ -1034,9 +1168,10 @@
         const pendingIdx = [];
         let total = 0;
         history.forEach((r, i) => {
-            if (r.status === 'paid') return;
+            const rem = recRemaining(r);
+            if (rem <= 0) return;
             if (mf !== 'all' && monthKeyOf(r.date) !== mf) return;
-            pendingIdx.push(i); total += num(r.total);
+            pendingIdx.push(i); total += rem;
         });
         if (!pendingIdx.length) {
             return Swal.fire('لا يوجد مستحقات', mf === 'all' ? 'كل السجلات مسدّدة بالفعل 🎉' : 'لا توجد سجلات بانتظار السداد في هذا الشهر', 'info');
@@ -1047,7 +1182,14 @@
             icon: 'question', showCancelButton: true, confirmButtonText: 'نعم، الكل سدّد ✔️', cancelButtonText: 'إلغاء'
         });
         if (!res.isConfirmed) return;
-        pendingIdx.forEach(i => { history[i].status = 'paid'; });
+        pendingIdx.forEach(i => {
+            const r = history[i];
+            const rem = recRemaining(r);
+            if (!Array.isArray(r.payments)) r.payments = [];
+            if (rem > 0) r.payments.push({ amount: rem, date: todayStr() });
+            r.paidAmt = num(r.total);
+            syncRecStatus(r);
+        });
         DB.saveRecords(history);
         renderAll();
         Swal.fire('تم!', 'تم تعليم ' + pendingIdx.length + ' سجل كمُسدّد بنجاح 🎉', 'success');
@@ -1074,21 +1216,26 @@
             if (!res.isConfirmed) return;
         }
 
-        history.push({ id: DB._genId(), name: name, phone: phone, prev: prev, curr: curr, total: total, status: 'pending', date: date });
+        const oldBalance = subscriberBalance(name);
+        history.push({ id: DB._genId(), name: name, phone: phone, prev: prev, curr: curr, total: total, status: 'pending', paidAmt: 0, payments: [], date: date });
         DB.saveRecords(history);
         renderAll();
 
         // --- الرسالة المطلوبة من مصعب ---
         const diff = (parseFloat(curr) - parseFloat(prev)).toFixed(2);
-        const msg = `فاتورة كهرباء للمشترك: ${name}
+        let msg = `فاتورة كهرباء للمشترك: ${name}
 س/ ${prev}
 ح/ ${curr}
 الفرق/ ${diff} كيلو وات
 مستحق/ ${total} شيكل
 تحويل بال باي: 0597034313`;
+        if (oldBalance > 0) {
+            msg += '\n🧾 متبقي من فواتير سابقة: ' + oldBalance.toFixed(2) + ' ₪' +
+                   '\n💰 المجموع المستحق: ' + (num(total) + oldBalance).toFixed(2) + ' ₪';
+        }
 
         if (phone) window.open('https://wa.me/' + phone + '?text=' + encodeURIComponent(msg), '_blank');
-        Swal.fire('تم!', 'تم الحفظ' + (phone ? ' وإرسال الفاتورة' : '') , 'success');
+        Swal.fire('تم!', 'تم الحفظ' + (phone ? ' وإرسال الفاتورة' : '') + (oldBalance > 0 ? ' — تنبيه: على المشترك متبقي قديم ' + oldBalance.toFixed(2) + ' ₪ وتمت إضافته للفاتورة' : ''), 'success');
         $('name').value = ''; $('phone').value = '';
         $('prev').value = ''; $('curr').value = '';
         $('total-val').innerText = '0.00';
@@ -1106,7 +1253,10 @@
         $('editPrev').value = r.prev;
         $('editCurr').value = r.curr;
         $('editTotal').value = r.total;
-        $('editStatus').value = r.status || 'pending';
+        $('editStatus').value = recStatus(r);
+        $('editPaidAmt').value = num(r.paidAmt).toFixed(2);
+        $('editRemaining').value = recRemaining(r).toFixed(2);
+        $('editPayBtn').style.display = hasPerm('pay') && recRemaining(r) > 0 ? '' : 'none';
         $('editSaveBtn').style.display = hasPerm('edit') ? '' : 'none';
         $('editStatementBtn').style.display = hasPerm('statement') ? '' : 'none';
         $('editRemindBtns').style.display = hasPerm('remind') ? '' : 'none';
@@ -1117,15 +1267,29 @@
         const idx = num($('editIdx').value);
         const history = DB.loadRecords();
         if (!history[idx]) return;
-        history[idx] = Object.assign({}, history[idx], {
+        const rec = Object.assign({}, history[idx], {
             name: $('editName').value,
             phone: $('editPhone').value,
             date: $('editDate').value,
             prev: $('editPrev').value,
             curr: $('editCurr').value,
-            total: $('editTotal').value,
-            status: $('editStatus').value
+            total: $('editTotal').value
         });
+        const newTotal = num(rec.total);
+        rec.paidAmt = num(rec.paidAmt);
+        if (!Array.isArray(rec.payments)) rec.payments = [];
+        const sel = $('editStatus').value;
+        if (sel === 'paid' && rec.paidAmt < newTotal) {
+            rec.payments.push({ amount: newTotal - rec.paidAmt, date: todayStr() });
+            rec.paidAmt = newTotal;
+        } else if (sel === 'pending') {
+            rec.paidAmt = 0;
+            rec.payments = [];
+        } else if (rec.paidAmt > newTotal) {
+            rec.paidAmt = newTotal; // clamp paidAmt to the recomputed total
+        }
+        syncRecStatus(rec);
+        history[idx] = rec;
         DB.saveRecords(history);
         renderAll(); closeModal(); Swal.fire('تم!', 'تم تحديث البيانات', 'success');
     }
@@ -1146,12 +1310,20 @@
     function reminderText(n, t) {
         return 'تذكير سداد للمشترك: ' + n + '\nالمبلغ المستحق: ' + t + ' شيكل\nيرجى السداد لتجنب الفصل.';
     }
+    function editOutstanding() {
+        const rec = DB.loadRecords()[num($('editIdx').value)];
+        const thisRem = rec ? recRemaining(rec) : num($('editTotal').value);
+        return Math.max(subscriberBalance($('editName').value), thisRem);
+    }
     function sendWarning() {
-        const n = $('editName').value, ph = $('editPhone').value, t = $('editTotal').value;
-        window.open('https://wa.me/' + ph + '?text=' + encodeURIComponent(reminderText(n, t)), '_blank');
+        const n = $('editName').value, ph = $('editPhone').value;
+        const totalDue = editOutstanding();
+        const msg = 'تذكير سداد للمشترك: ' + n + '\nإجمالي المتبقي عليه: ' + totalDue.toFixed(2) + ' شيكل\nيرجى السداد لتجنب الفصل.';
+        window.open('https://wa.me/' + ph + '?text=' + encodeURIComponent(msg), '_blank');
     }
     function sendSMSWarning() {
-        window.location.href = 'sms:' + $('editPhone').value + '?body=يرجى سداد فاتورة الكهرباء';
+        const totalDue = editOutstanding();
+        window.location.href = 'sms:' + $('editPhone').value + '?body=' + encodeURIComponent('يرجى سداد فاتورة الكهرباء — إجمالي المتبقي: ' + totalDue.toFixed(2) + ' شيكل');
     }
     </script>
 
@@ -1172,7 +1344,7 @@
         if (!hasPerm('backup')) return;
         const rows = [['الاسم', 'الهاتف', 'التاريخ', 'السابقة', 'الحالية', 'الفرق (ك.و)', 'المبلغ (شيكل)', 'الحالة']];
         DB.loadRecords().forEach(r => {
-            rows.push([r.name || '', r.phone || '', r.date || '', r.prev, r.curr, (num(r.curr) - num(r.prev)).toFixed(2), r.total, r.status === 'paid' ? 'مدفوع' : 'انتظار']);
+            rows.push([r.name || '', r.phone || '', r.date || '', r.prev, r.curr, (num(r.curr) - num(r.prev)).toFixed(2), r.total, recStatus(r) === 'paid' ? 'مدفوع' : (recStatus(r) === 'partial' ? 'دفع جزئي' : 'انتظار')]);
         });
         const csv = rows.map(row => row.map(c => '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"').join(',')).join('\r\n');
         download('mosab-electricity-' + todayStr() + '.csv', '﻿' + csv, 'text/csv;charset=utf-8');
@@ -1207,11 +1379,12 @@
     function unpaidAggregates() {
         const map = {};
         DB.loadRecords().forEach(r => {
-            if (r.status === 'paid') return;
+            const rem = recRemaining(r);
+            if (rem <= 0) return;
             const key = (r.name || '').trim();
             if (!key) return;
             if (!map[key]) map[key] = { name: key, phone: r.phone || '', total: 0 };
-            map[key].total += num(r.total);
+            map[key].total += rem;
             if (r.phone) map[key].phone = r.phone;
         });
         return Object.values(map);
@@ -1252,21 +1425,25 @@
             .slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
         const phone = records.length ? (records[records.length - 1].phone || '') : '';
         let due = 0, paid = 0;
-        records.forEach(r => { due += num(r.total); if (r.status === 'paid') paid += num(r.total); });
+        records.forEach(r => { due += num(r.total); paid += num(r.paidAmt); });
         return { name: name, phone: phone, records: records, due: due, paid: paid, balance: due - paid };
     }
     function statementHTML(st) {
         let rows = '';
         st.records.forEach(r => {
             rows += '<tr><td>' + fmtDate(r.date) + '</td><td>' + esc(r.prev) + '</td><td>' + esc(r.curr) + '</td><td>' +
-                (num(r.curr) - num(r.prev)).toFixed(2) + '</td><td>' + esc(r.total) + '</td><td>' +
-                (r.status === 'paid' ? 'مدفوع ✅' : 'انتظار ⏳') + '</td></tr>';
+                (num(r.curr) - num(r.prev)).toFixed(2) + '</td><td>' + esc(r.total) + '</td><td>' + num(r.paidAmt).toFixed(2) + '</td><td>' +
+                recRemaining(r).toFixed(2) + '</td><td>' + statusLabel(r) + '</td></tr>';
+            if (Array.isArray(r.payments) && r.payments.length) {
+                const pays = r.payments.map(p => fmtDate(p.date) + ': ' + num(p.amount).toFixed(2) + ' ₪').join(' • ');
+                rows += '<tr><td colspan="8" style="text-align:right; font-size:11.5px; color:var(--muted);">💳 الدفعات: ' + esc(pays) + '</td></tr>';
+            }
         });
-        if (!st.records.length) rows = '<tr><td colspan="6">لا توجد قراءات لهذا المشترك</td></tr>';
+        if (!st.records.length) rows = '<tr><td colspan="8">لا توجد قراءات لهذا المشترك</td></tr>';
         return '<div class="stmt-head"><h3>📄 كشف حساب كهرباء</h3>' +
             '<div>المشترك: <b>' + esc(st.name) + '</b>' + (st.phone ? ' — 📞 ' + esc(st.phone) : '') + '</div>' +
             '<small style="color:var(--muted)">حتى تاريخ ' + fmtDate(todayStr()) + '</small></div>' +
-            '<div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>السابقة</th><th>الحالية</th><th>الفرق (ك.و)</th><th>المبلغ</th><th>الحالة</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+            '<div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>السابقة</th><th>الحالية</th><th>الفرق (ك.و)</th><th>المبلغ</th><th>المدفوع</th><th>المتبقي</th><th>الحالة</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
             '<div class="stmt-totals"><div>إجمالي المستحق<b>' + st.due.toFixed(2) + '</b></div>' +
             '<div>إجمالي المدفوع<b>' + st.paid.toFixed(2) + '</b></div>' +
             '<div>الرصيد المتبقي<b>' + st.balance.toFixed(2) + '</b></div></div>';
@@ -1293,7 +1470,7 @@
         if (!stmtData.phone) return Swal.fire('تنبيه', 'لا يوجد رقم هاتف لهذا المشترك', 'info');
         let lines = 'كشف حساب كهرباء للمشترك: ' + stmtData.name + '\n——————————\n';
         stmtData.records.forEach(r => {
-            lines += fmtDate(r.date) + ' | س/ ' + r.prev + ' ح/ ' + r.curr + ' | الفرق/ ' + (num(r.curr) - num(r.prev)).toFixed(2) + ' ك.و | ' + r.total + ' شيكل | ' + (r.status === 'paid' ? 'مدفوع ✅' : 'انتظار ⏳') + '\n';
+            lines += fmtDate(r.date) + ' | س/ ' + r.prev + ' ح/ ' + r.curr + ' | الفرق/ ' + (num(r.curr) - num(r.prev)).toFixed(2) + ' ك.و | ' + r.total + ' شيكل | مدفوع: ' + num(r.paidAmt).toFixed(2) + ' | متبقي: ' + recRemaining(r).toFixed(2) + ' | ' + statusLabel(r) + '\n';
         });
         lines += '——————————\nإجمالي المستحق: ' + stmtData.due.toFixed(2) + ' شيكل\nإجمالي المدفوع: ' + stmtData.paid.toFixed(2) + ' شيكل\nالرصيد المتبقي: ' + stmtData.balance.toFixed(2) + ' شيكل\nتحويل بال باي: 0597034313';
         window.open('https://wa.me/' + stmtData.phone + '?text=' + encodeURIComponent(lines), '_blank');
